@@ -151,13 +151,18 @@ public partial class MainWindow : Window
                 var startup = App.Config.StartupSequence
                     ? Math.Min(1f, (float)(DateTime.UtcNow - _started).TotalSeconds / 0.8f)
                     : 1f;
+                var original = string.Equals(App.Config.Eye, "original", StringComparison.OrdinalIgnoreCase);
                 var state = new EyeState(
                     Melt: _melt,
-                    Red: _busy || _advanced ? 1f : 0.25f,
-                    Original: string.Equals(App.Config.Eye, "original", StringComparison.OrdinalIgnoreCase),
-                    Ignition: Math.Max(0.55f, _ignition) * startup,
-                    VoiceLevel: 0f,
-                    ReducedMotion: App.Config.MotionReduced);
+                    Red: original ? 0.55f : 1f,   // ITACHI a.z: red flood of the iris (Sharingan is always red)
+                    Original: original,
+                    Ignition: Math.Max(0.85f, _ignition) * startup,
+                    VoiceLevel: _listening ? 0.6f : 0f,
+                    ReducedMotion: App.Config.MotionReduced,
+                    Angle: 0f,
+                    Focus: _ignition,
+                    Blur: 0f,
+                    Pupil: 0.135f);
                 _eye.Render(state);
             };
             _eyeTimer.Start();
@@ -224,7 +229,7 @@ public partial class MainWindow : Window
             }
 
             _busy = e.IsBusy;
-            if (!e.IsBusy) { _advanced = false; TranscriptPanel.Visibility = Visibility.Collapsed; }
+            if (!e.IsBusy) _advanced = false;
         }));
 
         App.Bus.Subscribe<ActionStarted>(e => Dispatcher.Invoke(() =>
@@ -390,15 +395,17 @@ public partial class MainWindow : Window
 
     private void ToggleInput()
     {
-        var show = InputPanel.Visibility != Visibility.Visible;
-        InputPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (show) { Activate(); CommandBox.Focus(); }
+        // Nyx: the pill is always visible; the hotkey focuses its inline input.
+        InputPanel.Visibility = Visibility.Visible;
+        Activate();
+        CommandBox.Focus();
+        CommandBox.SelectAll();
     }
 
     private void OnDeactivated(object sender, EventArgs e)
     {
-        // Nyx behaviour: the bar folds away when you click elsewhere.
-        InputPanel.Visibility = Visibility.Collapsed;
+        // Nyx bar stays visible; only the caret drops.
+        if (CommandBox.IsKeyboardFocusWithin) Keyboard.ClearFocus();
     }
 
     // --- Actions ---
@@ -406,7 +413,7 @@ public partial class MainWindow : Window
     private void OnCommandKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) { SubmitCommand(sender, new RoutedEventArgs()); e.Handled = true; }
-        if (e.Key == Key.Escape) InputPanel.Visibility = Visibility.Collapsed;
+        if (e.Key == Key.Escape) { CommandBox.Text = ""; Keyboard.ClearFocus(); }
     }
 
     private void OnPreviewInput(object sender, TextCompositionEventArgs e) { }
@@ -416,7 +423,6 @@ public partial class MainWindow : Window
         var text = CommandBox.Text.Trim();
         if (text.Length == 0) return;
         CommandBox.Text = "";
-        InputPanel.Visibility = Visibility.Collapsed;
         await SubmitTextAsync(text);
     }
 
@@ -571,7 +577,9 @@ public partial class MainWindow : Window
     {
         try { _currentRun?.Cancel(); } catch { }
         _busy = false;
-        ActionLabel.Visibility = Visibility.Collapsed;
+        ActionLabel.Visibility = Visibility.Visible;
+        ActionLabel.Text = "STOPPED";
+        StatusText.Text = "Stopped.";
     }
 
     private void ExitApp(object sender, RoutedEventArgs e) => Application.Current.Shutdown();

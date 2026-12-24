@@ -61,7 +61,7 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
         Bus.Publish(new StatusChanged(
-            $"KIRA v{VersionInfo.Current} ready — Ctrl+Alt+Space to type, {Config.HotkeyVoice} to talk", false));
+            $"Ready — Ctrl+Alt+Space to type", false));
         if (Config.CheckUpdates && !string.IsNullOrWhiteSpace(Config.UpdateManifestUrl))
             _ = Task.Run(CheckForUpdatesAsync);
     }

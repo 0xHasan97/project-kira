@@ -7,9 +7,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>KIRA</Product>
     <Company>project-kira</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- SHA-256 git object repos give 64-char hashes; SourceLink only accepts SHA-1 -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 </Project>

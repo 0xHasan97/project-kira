@@ -7,7 +7,8 @@
         SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" Topmost="True">
     <!-- Nyx-inspired glass settings panel: deep dark glass, violet accents, sectioned layout -->
-    <Border Style="{StaticResource GlassBar}" Width="480" Padding="28,24">
+    <Border Style="{StaticResource GlassBar}" Width="480" Padding="28,24" MaxHeight="720">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
         <StackPanel>
             <!-- Header -->
             <Grid Margin="0,0,0,20">
@@ -37,8 +38,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Provider" Foreground="{StaticResource DimBrush}"
                                    FontSize="12" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="ProviderCombo" Grid.Column="1" Style="{StaticResource {x:Type ComboBox}}"
-                                  Background="#22FFFFFF" Foreground="{StaticResource TextBrush}">
+                        <ComboBox x:Name="ProviderCombo" Grid.Column="1">
                             <ComboBoxItem Content="openai"/>
                             <ComboBoxItem Content="gemini"/>
                             <ComboBoxItem Content="ollama"/>
@@ -139,8 +139,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Voice" Foreground="{StaticResource DimBrush}"
                                    FontSize="12" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="VoiceCombo" Grid.Column="1" Style="{StaticResource {x:Type ComboBox}}"
-                                  Background="#22FFFFFF" Foreground="{StaticResource TextBrush}"/>
+                        <ComboBox x:Name="VoiceCombo" Grid.Column="1"/>
                     </Grid>
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
@@ -194,8 +193,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Optical eye" Foreground="{StaticResource DimBrush}"
                                    FontSize="12" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="EyeCombo" Grid.Column="1" Background="#22FFFFFF"
-                                  Foreground="{StaticResource TextBrush}">
+                        <ComboBox x:Name="EyeCombo" Grid.Column="1">
                             <ComboBoxItem Content="sharingan"/>
                             <ComboBoxItem Content="original"/>
                         </ComboBox>
@@ -207,8 +205,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Action mode" Foreground="{StaticResource DimBrush}"
                                    FontSize="12" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="ModeCombo" Grid.Column="1" Background="#22FFFFFF"
-                                  Foreground="{StaticResource TextBrush}">
+                        <ComboBox x:Name="ModeCombo" Grid.Column="1">
                             <ComboBoxItem Content="Drive"/>
                             <ComboBoxItem Content="Guide"/>
                             <ComboBoxItem Content="DryRun"/>
@@ -256,8 +253,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Discipline" Foreground="{StaticResource DimBrush}"
                                    FontSize="12" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="DisciplineCombo" Grid.Column="1" Background="#22FFFFFF"
-                                  Foreground="{StaticResource TextBrush}">
+                        <ComboBox x:Name="DisciplineCombo" Grid.Column="1">
                             <ComboBoxItem Content="Disabled"/>
                             <ComboBoxItem Content="Gentle"/>
                             <ComboBoxItem Content="Contextual"/>
@@ -315,5 +311,6 @@
                         Style="{StaticResource AccentButton}" FontSize="13" Padding="12,8"/>
             </Grid>
         </StackPanel>
+        </ScrollViewer>
     </Border>
 </Window>

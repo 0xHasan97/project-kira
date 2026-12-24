@@ -5,117 +5,116 @@
         Icon="pack://application:,,,/kira-icon.ico"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False"
-        SizeToContent="Height" Width="680" ResizeMode="NoResize"
+        Width="680" Height="560" ResizeMode="NoResize"
         Deactivated="OnDeactivated">
-    <Border Style="{StaticResource GlassBar}" Margin="16">
-        <Grid Margin="18,14">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+    <!-- Nyx geometry: 680x560 window, 540x46 pill at y=96 in Nyx; KIRA's optical core sits above the pill. -->
+    <Grid Background="Transparent">
+        <!-- Optical core: ITACHI Sharingan rendered by D3D11 HLSL, large and visible from startup -->
+        <Grid Width="210" Height="210" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
+              IsHitTestVisible="False">
+            <Ellipse Width="196" Height="196" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#CCFF1E1E" Offset="0"/>
+                        <GradientStop Color="#55FF2A2A" Offset="0.55"/>
+                        <GradientStop Color="#00FF2A2A" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.Effect>
+                    <BlurEffect Radius="34" RenderingBias="Performance"/>
+                </Ellipse.Effect>
+            </Ellipse>
+            <Image x:Name="EyeImage" Width="180" Height="180" Stretch="Uniform"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
 
-            <!-- Row 0: Nyx-style orb + status + action verb + controls -->
-            <Grid Grid.Row="0">
+        <!-- Nyx pill: 540 wide, 46 min height -->
+        <Border x:Name="InputPanel" Width="540" MinHeight="46"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,214,0,0"
+                Style="{StaticResource GlassBar}" Padding="10,6">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- KIRA logo + procedural Sharingan optical core (D3D11 HLSL) -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
-                    <Image Width="22" Height="22" Stretch="Uniform" Margin="0,0,10,0"
-                           Source="pack://application:,,,/kira-logo.png"/>
-                    <Image x:Name="EyeImage" Width="34" Height="34" Stretch="Uniform"
-                           VerticalAlignment="Center"/>
-                </StackPanel>
+                <!-- 34 px liquid-glass orb (Nyx ORB_R=34) -->
+                <Ellipse x:Name="PillOrb" Grid.Column="0" Width="34" Height="34"
+                         Style="{StaticResource OrbStyle}" Margin="0,0,10,0"
+                         VerticalAlignment="Center"/>
 
-                <!-- Status text + action verb label -->
+                <!-- Verb/mode label + status + inline input -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock x:Name="ActionLabel" Style="{StaticResource ActionLabel}"
-                               Text="" Visibility="Collapsed" Margin="0,0,0,2"/>
-                    <TextBlock x:Name="StatusText" Style="{StaticResource StatusText}"
-                               Text="KIRA ready — Ctrl+Alt+Space to type"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="ActionLabel" Style="{StaticResource ActionLabel}"
+                                   Text="AMBIENT" Visibility="Visible" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="StatusText" Style="{StaticResource StatusText}"
+                                   Text="Ask KIRA…  (Ctrl+Alt+Space)"/>
+                    </StackPanel>
+                    <TextBox x:Name="CommandBox" Style="{StaticResource CommandBox}"
+                             MinHeight="24" Padding="2,4" Margin="0,2,0,0"
+                             KeyDown="OnCommandKeyDown" PreviewTextInput="OnPreviewInput"/>
                 </StackPanel>
 
                 <!-- Quick action buttons -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="ReaderButton" Style="{StaticResource IconButton}"
-                            Content="reader: off" Click="ToggleReader" ToolTip="Continuous screen reader"/>
+                            Content="mic" Click="ToggleReader" ToolTip="Continuous screen reader / voice" Padding="7,4"/>
                     <Button Style="{StaticResource IconButton}" Content="≡" Click="OpenRunLog"
-                            ToolTip="Run log" FontSize="14"/>
+                            ToolTip="Run log" FontSize="13" Padding="7,4"/>
                     <Button Style="{StaticResource IconButton}" Content="⚙" Click="OpenSettings"
-                            ToolTip="Settings" FontSize="15"/>
+                            ToolTip="Settings" FontSize="14" Padding="7,4"/>
                     <Button Style="{StaticResource IconButton}" Content="✕" Click="ExitApp"
-                            ToolTip="Quit" FontSize="12"/>
+                            ToolTip="Quit" FontSize="12" Padding="7,4"/>
                 </StackPanel>
             </Grid>
+        </Border>
 
-            <!-- Row 1: Transcript / assistant reply area (Opensky-style card) -->
-            <Border Grid.Row="1" Style="{StaticResource Pill}" Margin="0,10,0,0"
-                    x:Name="TranscriptPanel" Visibility="Collapsed">
-                <Grid Margin="12,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="TranscriptText" Grid.Column="0" FontSize="13"
-                               Foreground="{StaticResource DimBrush}" TextWrapping="Wrap"
-                               MaxHeight="160" FontFamily="Segoe UI"/>
-                    <!-- Badge number display (Opensky overlay pattern) -->
-                    <Border x:Name="BadgeIndicator" Grid.Column="1" Style="{StaticResource BadgeStyle}"
-                            Visibility="Collapsed" VerticalAlignment="Top" Margin="8,0,0,0">
-                        <TextBlock x:Name="BadgeText" Foreground="White" FontSize="11" FontWeight="Bold"/>
-                    </Border>
-                </Grid>
-            </Border>
+        <!-- Reply / answer card below the pill -->
+        <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,296,0,0" Style="{StaticResource Pill}" Padding="12,8"
+                x:Name="TranscriptPanel" Visibility="Collapsed" MaxHeight="190">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TranscriptText" Grid.Column="0" FontSize="13"
+                           Foreground="{StaticResource DimBrush}" TextWrapping="Wrap"
+                           MaxHeight="170" FontFamily="Segoe UI"/>
+                <Border x:Name="BadgeIndicator" Grid.Column="1" Style="{StaticResource BadgeStyle}"
+                        Visibility="Collapsed" VerticalAlignment="Top" Margin="8,0,0,0">
+                    <TextBlock x:Name="BadgeText" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                </Border>
+            </Grid>
+        </Border>
 
-            <!-- Row 2: Numbered element badges panel (Opensky overlay.js pattern) -->
-            <Border Grid.Row="2" Style="{StaticResource Pill}" Margin="0,8,0,0"
-                    x:Name="BadgesPanel" Visibility="Collapsed" Padding="8,6">
-                <ItemsControl x:Name="BadgesList">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource BadgeStyle}" Margin="3,2" Cursor="Hand"
-                                    MouseLeftButtonDown="BadgeClicked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Index}" Foreground="White" FontSize="11"
-                                               FontWeight="Bold" Margin="0,0,4,0"/>
-                                    <TextBlock Text="{Binding Label}" Foreground="#DDFFFFFF" FontSize="11"
-                                               MaxWidth="120" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
-
-            <!-- Row 3: Command input pill (Nyx PILL_W=540, PILL_MIN_H=46) -->
-            <Border Grid.Row="3" Style="{StaticResource Pill}" Margin="0,10,0,0"
-                    x:Name="InputPanel" Visibility="Collapsed" MinHeight="46">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <!-- Mic icon placeholder for future voice input -->
-                    <TextBlock Grid.Column="0" Text="›" Foreground="{StaticResource AccentBrush}"
-                               FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,4,0"/>
-                    <TextBox x:Name="CommandBox" Grid.Column="1" Style="{StaticResource CommandBox}"
-                             KeyDown="OnCommandKeyDown" PreviewTextInput="OnPreviewInput"/>
-                    <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="→"
-                            Foreground="{StaticResource AccentBrush}" Click="SubmitCommand"
-                            FontSize="16" Padding="12,8"/>
-                </Grid>
-            </Border>
-        </Grid>
-    </Border>
+        <!-- Numbered element badges (Opensky overlay pattern) -->
+        <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,370,0,0" Style="{StaticResource Pill}"
+                x:Name="BadgesPanel" Visibility="Collapsed" Padding="8,6">
+            <ItemsControl x:Name="BadgesList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource BadgeStyle}" Margin="3,2" Cursor="Hand"
+                                MouseLeftButtonDown="BadgeClicked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Index}" Foreground="White" FontSize="11"
+                                           FontWeight="Bold" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding Label}" Foreground="#DDFFFFFF" FontSize="11"
+                                           MaxWidth="120" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+    </Grid>
 </Window>
