@@ -1,15 +1,21 @@
+using System.Diagnostics;
+using System.Net.Http;
 using System.Windows;
 using Kira.Core;
 
 namespace Kira.App;
 
 /// <summary>
-/// Modern settings dialog matching the Nyx-inspired glass aesthetic.
-/// Sectioned layout: AI Provider, Screen Capture tuning, Voice Profile, and toggles.
+/// Nyx-inspired glass settings dialog. The API key box detects the service (Gemini, OpenAI,
+/// OpenRouter, Fireworks, Groq), fills the base URL and asks the service for its models,
+/// then picks a working chat, vision and speech model (ITACHI Cloud.Pick rules).
 /// </summary>
 public partial class SettingsWindow : Window
 {
     private readonly KiraConfig _config;
+    private bool _filling;
+    private string _detected = "";
+    private string _latestReleaseUrl = "";
 
     public SettingsWindow()
     {
@@ -36,6 +42,7 @@ public partial class SettingsWindow : Window
         ApiKeyBox.Password = _config.ApiKey;
         ModelBox.Text = _config.ChatModel;
         VisionModelBox.Text = _config.VisionModel;
+        SttModelBox.Text = _config.SttModel;
 
         // --- Screen Capture section ---
         IdleIntervalSlider.Value = _config.CaptureIntervalMs;
@@ -104,7 +111,17 @@ public partial class SettingsWindow : Window
         }
         if (DisciplineCombo.SelectedIndex < 0) DisciplineCombo.SelectedIndex = 2;
 
+        UpdateManifestUrlBox.Text = _config.UpdateManifestUrl;
+        UpdateStatusText.Text = $"KIRA {VersionInfo.Current}. Press Check for updates.";
+
         UpdateLabels();
+
+        _detected = ModelCatalog.Detect(_config.ApiKey);
+        if (_detected.Length > 0 && ModelCatalog.Info(_detected) is { } known)
+        {
+            KeyStatusText.Text = $"Key detected: {known.Name}. Press Save to check the key and confirm the model.";
+            FillModels([_config.ChatModel], _config.ChatModel);
+        }
 
         // Wire up live label updates
         RateSlider.ValueChanged += (_, _) => UpdateLabels();
@@ -113,6 +130,132 @@ public partial class SettingsWindow : Window
         IdleIntervalSlider.ValueChanged += (_, _) => UpdateLabels();
         ActiveIntervalSlider.ValueChanged += (_, _) => UpdateLabels();
         MaxWidthSlider.ValueChanged += (_, _) => UpdateLabels();
+    }
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+    {
+        CheckUpdateButton.IsEnabled = false;
+        OpenReleaseButton.IsEnabled = false;
+        UpdateStatusText.Text = "Checking for updates…";
+        try
+        {
+            var r = await UpdateService.CheckAsync(UpdateManifestUrlBox.Text.Trim(), VersionInfo.Current);
+            UpdateStatusText.Text = r.Message;
+            _latestReleaseUrl = r.UpdateAvailable ? r.Url : "";
+            OpenReleaseButton.IsEnabled = r.UpdateAvailable && _latestReleaseUrl.Length > 0;
+        }
+        finally { CheckUpdateButton.IsEnabled = true; }
+    }
+
+    private void OnOpenRelease(object sender, RoutedEventArgs e)
+    {
+        if (_latestReleaseUrl.Length == 0) return;
+        try { Process.Start(new ProcessStartInfo(_latestReleaseUrl) { UseShellExecute = true }); } catch { }
+    }
+
+    private void OnKeyChanged(object sender, RoutedEventArgs e)
+    {
+        var key = ApiKeyBox.Password.Trim();
+        if (key.Length == 0)
+        {
+            _detected = "";
+            KeyStatusText.Text = "No key. Local models still work.";
+            return;
+        }
+        var id = ModelCatalog.Detect(key);
+        var p = ModelCatalog.Info(id);
+        if (p is null)
+        {
+            _detected = "";
+            KeyStatusText.Text = key.Length < 12
+                ? "Keep typing the key…"
+                : "Key shape not recognised. Choose the provider yourself, or press Detect & fetch models.";
+            return;
+        }
+        _detected = id;
+        KeyStatusText.Text = $"Key looks like {p.Name}. Base URL and default models set. Press Detect & fetch models or Save.";
+        SelectCombo(ProviderCombo, p.Id);
+        BaseUrlBox.Text = p.Base;
+        // Only replace the model fields when they still hold another service's default.
+        var foreign = ModelCatalog.Providers.Any(q => q.Id != p.Id && (q.Chat == ModelBox.Text.Trim() || q.Chat == VisionModelBox.Text.Trim()));
+        if (string.IsNullOrWhiteSpace(ModelBox.Text) || foreign)
+        {
+            ModelBox.Text = p.Chat;
+            VisionModelBox.Text = p.Chat;
+            SttModelBox.Text = p.Stt;
+        }
+        if (p.Id == "groq" && !SttModelBox.Text.Contains("whisper", StringComparison.OrdinalIgnoreCase)) SttModelBox.Text = p.Stt;
+    }
+
+    private async void OnDetectModels(object sender, RoutedEventArgs e)
+    {
+        await FetchAndFillAsync();
+    }
+
+    private void OnModelPicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_filling) return;
+        if (ModelsCombo.SelectedItem is string m && m.Length > 0)
+        {
+            ModelBox.Text = m;
+            VisionModelBox.Text = m;
+        }
+    }
+
+    private void FillModels(IEnumerable<string> models, string? selected)
+    {
+        _filling = true;
+        try
+        {
+            ModelsCombo.Items.Clear();
+            foreach (var m in models) ModelsCombo.Items.Add(m);
+            if (!string.IsNullOrEmpty(selected) && ModelsCombo.Items.Contains(selected)) ModelsCombo.SelectedItem = selected;
+            else if (ModelsCombo.Items.Count > 0) ModelsCombo.SelectedIndex = 0;
+        }
+        finally { _filling = false; }
+    }
+
+    private async Task FetchAndFillAsync()
+    {
+        var key = ApiKeyBox.Password.Trim();
+        if (key.Length == 0) { KeyStatusText.Text = "Paste an API key first."; return; }
+        var id = ModelCatalog.Detect(key);
+        var p = ModelCatalog.Info(id) ?? ModelCatalog.Info((ProviderCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "");
+        if (p is null) { KeyStatusText.Text = "Key shape not recognised. Choose the provider first."; return; }
+        var baseUrl = BaseUrlBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(baseUrl) || (id.Length > 0 && p.Id == id && baseUrl != p.Base)) baseUrl = p.Base;
+        DetectButton.IsEnabled = false;
+        KeyStatusText.Text = $"Checking the key with {p.Name}…";
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            var got = await ModelCatalog.FetchAsync(p.Id, baseUrl, key, cts.Token);
+            if (got.Models.Count == 0)
+            {
+                KeyStatusText.Text = $"{p.Name}: the key works, but no suitable model is offered. Type a model name yourself.";
+                return;
+            }
+            FillModels(got.Models, got.Suggested);
+            ModelBox.Text = got.Suggested;
+            VisionModelBox.Text = got.Suggested;
+            if (got.Speech.Length > 0) SttModelBox.Text = got.Speech;
+            else if (!string.IsNullOrWhiteSpace(p.Stt) && id.Length > 0) SttModelBox.Text = p.Stt;
+            SelectCombo(ProviderCombo, p.Id);
+            BaseUrlBox.Text = baseUrl;
+            KeyStatusText.Text = $"{p.Name}: the key works. Model set to {got.Suggested}" + (got.Speech.Length > 0 ? $", speech {got.Speech}." : ".");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            KeyStatusText.Text = ex is TaskCanceledException or OperationCanceledException ? $"{p.Name} didn't answer in time." : ex.Message;
+        }
+        finally { DetectButton.IsEnabled = true; }
+    }
+
+    private static void SelectCombo(System.Windows.Controls.ComboBox combo, string value)
+    {
+        foreach (var item in combo.Items)
+            if (item is System.Windows.Controls.ComboBoxItem cbi && string.Equals(cbi.Content?.ToString(), value, StringComparison.OrdinalIgnoreCase))
+            { combo.SelectedItem = item; return; }
     }
 
     private static string DictModeLabel(string? mode) => (mode ?? "clean").ToLowerInvariant() switch
@@ -130,16 +273,51 @@ public partial class SettingsWindow : Window
         MaxWidthVal.Text = ((int)MaxWidthSlider.Value).ToString();
     }
 
-    private void OnSave(object sender, RoutedEventArgs e)
+    private async void OnSave(object sender, RoutedEventArgs e)
     {
+        // Key first: detect the service, then ask it for the right model before saving.
+        var key = ApiKeyBox.Password.Trim();
+        var note = "";
+        if (key.Length > 0)
+        {
+            var detected = ModelCatalog.Detect(key);
+            var info = ModelCatalog.Info(detected);
+            if (info is not null)
+            {
+                SelectCombo(ProviderCombo, info.Id);
+                if (string.IsNullOrWhiteSpace(BaseUrlBox.Text) || ModelCatalog.Providers.Any(q => q.Base == BaseUrlBox.Text.Trim()))
+                    BaseUrlBox.Text = info.Base;
+                if (string.IsNullOrWhiteSpace(ModelBox.Text) || ModelCatalog.Providers.Any(q => q.Chat == ModelBox.Text.Trim())) ModelBox.Text = info.Chat;
+                if (string.IsNullOrWhiteSpace(VisionModelBox.Text) || ModelCatalog.Providers.Any(q => q.Chat == VisionModelBox.Text.Trim())) VisionModelBox.Text = ModelBox.Text.Trim();
+                if (string.IsNullOrWhiteSpace(SttModelBox.Text) || ModelCatalog.Providers.Any(q => q.Stt.Length > 0 && q.Stt == SttModelBox.Text.Trim())) SttModelBox.Text = info.Stt;
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    var got = await ModelCatalog.FetchAsync(info.Id, BaseUrlBox.Text.Trim(), key, cts.Token);
+                    if (got.Models.Count > 0)
+                    {
+                        FillModels(got.Models, got.Suggested);
+                        ModelBox.Text = got.Suggested;
+                        VisionModelBox.Text = got.Suggested;
+                        if (got.Speech.Length > 0) SttModelBox.Text = got.Speech;
+                        note = $" Key checked: {info.Name}, model {got.Suggested}.";
+                    }
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+                {
+                    note = $" Key saved with the default {info.Name} model ({info.Chat}); model check failed: {ex.Message}";
+                }
+            }
+        }
         // Provider
         var prov = (ProviderCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "openai";
         _config.Provider = prov.ToLowerInvariant();
         _config.BaseUrl = BaseUrlBox.Text.Trim();
-        _config.ApiKey = ApiKeyBox.Password;
-        Secrets.Set(Secrets.ApiKeyName, ApiKeyBox.Password);
+        _config.ApiKey = key;
+        Secrets.Set(Secrets.ApiKeyName, key);
         _config.ChatModel = ModelBox.Text.Trim();
         _config.VisionModel = VisionModelBox.Text.Trim();
+        _config.SttModel = SttModelBox.Text.Trim();
 
         // Screen capture
         _config.CaptureIntervalMs = (int)IdleIntervalSlider.Value;
@@ -174,6 +352,7 @@ public partial class SettingsWindow : Window
         _config.LocalModelSha256 = ModelShaBox.Text.Trim();
         _config.HandsFree = HandsFreeCheck.IsChecked == true;
         _config.CheckUpdates = CheckUpdatesCheck.IsChecked == true;
+        _config.UpdateManifestUrl = UpdateManifestUrlBox.Text.Trim();
         _config.DisciplineMode = (DisciplineCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Contextual";
         _config.GoogleClientId = GoogleClientIdBox.Text.Trim();
         _config.GoogleClientSecret = GoogleSecretBox.Password;
@@ -190,7 +369,7 @@ public partial class SettingsWindow : Window
         else if (!_config.Voice.ContinuousTextReader && App.TextReader.IsRunning)
             App.TextReader.Stop();
 
-        StatusLabel.Text = "Saved.";
+        StatusLabel.Text = "Saved." + note;
         StatusLabel.Foreground = (System.Windows.Media.Brush)FindResource("SuccessBrush");
         DialogResult = true;
         Close();

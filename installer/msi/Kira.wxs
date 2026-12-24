@@ -1,0 +1,35 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- KIRA MSI: per-user install into %LocalAppData%\KIRA.
+       The stage folder (publish\msi-stage) holds KIRA.exe at the root and the
+       components folder (Nyx bar and ITACHI eye with assets), so the relative
+       paths are the same as in a normal run. -->
+  <Package Name="KIRA"
+           Version="0.2.0"
+           Manufacturer="project-kira"
+           UpgradeCode="6C2E8F5D-9A14-4B73-8D1E-3F5A7C9B2E41"
+           Scope="perUser"
+           Compressed="yes">
+    <SummaryInformation Description="KIRA — Windows AI assistant with Nyx bar and ITACHI eye" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of KIRA is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="KIRA" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="KIRA" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- All files from the stage folder; subfolder names are kept. -->
+    <Files Include="!(bindpath.stage)\**" Directory="INSTALLFOLDER" />
+
+    <Component Id="Shortcuts" Directory="AppMenuFolder" Guid="B7E4D2A1-3C65-4F08-9A2B-1D6E8F0C3A57">
+      <Shortcut Id="StartMenuShortcut" Name="KIRA" Description="Start KIRA"
+                Target="[INSTALLFOLDER]KIRA.exe" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="KIRA" Description="Start KIRA"
+                Target="[INSTALLFOLDER]KIRA.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\project-kira\KIRA" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>

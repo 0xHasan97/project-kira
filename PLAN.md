@@ -1,5 +1,8 @@
 # project-kira — Consolidated Build Plan (v2)
 
+> **v0.2 parity directive (2026-12-24, Operator):** the bar must be exactly the same as Nyx (features, functions, UI), the eye must be exactly the same as ITACHI (features, functions, UI), and Settings must be exactly the same as Nyx plus ITACHI's extra settings. "Exact same code to code." Section 9 holds the parity spec, gap ledger and task plan. Shipped baseline is v0.1.4 (Section 8).
+
+
 Directive from Operator: **UI identical in feel and behavior to Nyx; core operation like ITACHI; merge the useful functions of Nyx, ITACHI, Freefall and Opensky; fix every limitation found in the audited apps.** Personal build for Operator's own Windows PC — not for redistribution. Deliver one working Windows `.exe`, not a demo.
 
 Scope decision (seen: Operator message, `extracted\ITACHI\ITACHI\NOTICE.md`): because this is a personal build, the Sharingan/Mangekyo eye patterns and the ITACHI styling stay enabled by default. `NOTICE.md` excludes the name and red eye patterns from the MIT grant for redistribution; that constraint does not apply to Operator's personal copy. The `eye = original` golden lattice remains a one-switch option, not a required default. Signing can be self-signed with published `SHA256SUMS` rather than a purchased public certificate.
@@ -206,3 +209,126 @@ Still needed from Operator:
 **P7 complete (2026-12-24):** melt eases toward the deep-path wheel (0.12 per 33 ms tick), 0.8 s startup ignition ramp (`StartupSequence`), shutdown sound, reduced-motion honored. **P8 complete (2026-12-24):** `KIRA-Setup.exe` installer (embedded KIRA.exe + SHA256SUMS, hash verify, Desktop/Start Menu shortcuts, HKCU uninstall entry), self-signed cert `KIRA-selfsigned.cer` + Authenticode on KIRA.exe and KIRA-Setup.exe (chain untrusted by design, `UnknownError` status), `scripts/ci-smoke.ps1` + `.github/workflows/ci.yml`, opt-in update manifest check, loopback MCP, `pwa/` companion files. **Still open:** remote cloud node (needs a second node), Win10 real-hardware test, GitHub workflow not run here.
 
 **Measured (2026-12-24, `benchmark.json`):** DXGI capture+JPEG grab median 14.9 ms, p95 18.2 ms at 1280x720 (60.9 KB JPEG); UIA scan of 20 elements 584.7 ms; sound cue synthesis 2.3 ms; OCR unavailable; whisper-cli/llama-server/ffmpeg not installed. **Soak (`soak-report.json`):** 60.1 s, 479 iterations, 0 errors, audit ledger intact, private memory 22.9 MB → 81 MB (managed 8.4 MB). KIRA.exe launched after signing and stayed alive 6 s. Installer built (133.6 MB) but not run; UI not visually checked.
+---
+
+## 9. v0.2 Parity Directive — exact Nyx bar, exact Nyx Settings, exact ITACHI eye
+
+Status: **plan written 2026-12-24; implementation not started.** This section supersedes Section 4/5 wherever they differ for the HUD, eye and Settings.
+
+### 9.1 What "exact same code to code" means here (seen)
+
+The reference apps are not in the same language as KIRA, so Rust code cannot be linked into C#. Parity therefore means a **line-for-line port**: the same source files, the same constants, the same strings and captions, the same geometry, the same colours, the same animation timing, the same key handling, and the same shader math (HLSL copied verbatim, only cbuffer packing and entry-point plumbing changed).
+
+| Reference | Language / renderer | Files (seen) |
+|---|---|---|
+| Nyx bar | Rust + Direct3D 11 + DirectWrite, `WDA_EXCLUDEFROMCAPTURE` | `extracted/Nyx/Nyx-main/bar/src/main.rs` (1897 lines), `gfx.rs` (606), `hud.hlsl` (21 KB) |
+| Nyx Settings | in-bar overlay rows drawn by the same bar (`/settings`) | `main.rs:739-812` (state/open/save), `main.rs:1147-1186` (rows), `main.rs:1449+` (draw) |
+| ITACHI eye | C# + Vortice D3D11 + DirectComposition overlay (`Itachi.Spatial`) | `Oculus.cs`, `Fx.hlsl` (22 KB), `Engine.cs`, `App.cs`, `Hud.cs`, `Kinds.cs` |
+| ITACHI settings extras | Controls panel (`Review`) + Dock in the Spatial HUD | `Kinds.cs` `Review` class, `Hud.cs:96-114` |
+| ITACHI resting line | `Itachi.Shell/Ambient.cs` (41 bars, 260×46) | `Ambient.cs` |
+
+KIRA baseline to replace: `src/Kira.App/MainWindow.xaml(.cs)` (WPF glass pill + 204 px eye image), `src/Kira.Avie/assets/kira-eye.hlsl` (subset of ITACHI `ps_iris`), `src/Kira.App/SettingsWindow.xaml(.cs)` (separate dialog).
+
+### 9.2 Nyx bar parity spec (from `main.rs` + `hud.hlsl`)
+
+Constants (`main.rs:37-43`): `WIN_W=680`, `WIN_H=560`, `PILL_W=540.0`, `PILL_MIN_H=46.0`, `ORB_R=34.0`, `ORB_CY=48.0`, `PILL_Y=96.0`.
+Action verbs (`main.rs:45-47`, 21): Clicking, Double-clicking, Right-clicking, Typing, Pressing, Scrolling, Dragging, Opening, Looking, Waiting, Pointing, Turning, Holding, Working, Thinking, Checking, Finding, Going, Watching, Reading, Switching.
+Renderer (`gfx.rs` + `hud.hlsl`): one full-window shader frame with the **liquid-glass 3D orb** (volumetric sphere, refracted rim, chromatic dispersion, aurora/tide/coral plasma, specular glint, dot-matrix shimmer, modes 0 idle / 1 working / 2 voice / 3 done / 4 stopped), the **liquid-glass pill** (SDF rounded box, rim refraction, chromatic split, frosted backdrop, sheen, elevation shadow) that **grows downward into the caption/reply panel**, and the **answer card** (headline + detail + key-fact pill + Copy pill). Glass look toggle `NYX_BAR_LOOK=glass`; default slate is opaque.
+Orb palettes (`main.rs:1283-1296`): voice `[.96,.25,.42]`/`[.75,.45,1.0]`, working `[.14,.78,.88]`/`[.46,.58,1.0]`, done `[.20,.83,.60]`/`[.58,.94,.82]`, stopped `[.98,.57,.24]`/`[.99,.78,.48]`, idle `[.38,.46,.98]`/`[.71,.55,1.0]`; mode in `uOrb.w`; morph in `uForm`.
+Pill controls from right (`main.rs:1124-1136`): mic at `pill_x + PILL_W - 24` (32×32; `\uE720` red active / `\uF781` idle), speaker/silent `-36` more (30×30; `\uE767` / `\uE74F` amber when silent), stop `-72` more while Working or voice; input hit box `pill_x..PILL_W-80` only when Idle and not voice.
+Text: idle hint `Ask Nyx…  (Ctrl+Space · Ctrl+Shift+Space or the mic to talk)` (F8 variant when `SLIP_HOTKEY_F8=1`), editing hint `Type a task and press Enter…`, key-editing hint `Paste {label} and press Enter (empty clears)…`; working label `{Verb}…` or `Working…`; voice label `{Verb}…` or `Listening · talk any time`; Done / Stopped. Typewriter reveal 165 chars/s, fade after 8 s idle (transcript), caret glide `dt*24`.
+Answer card (`main.rs:1210-1232`, 224-250): split on ` — ` / newline / ` – ` / ` - `; key fact = currency figure; fact pill width `chars*8.6+30` max 170; card height `16+head+detail+18`, eased by `0.35`; detail fades in over `(since-0.12)/0.3`; Copy pill (`copied_at` 1.6 s).
+Hotkeys: `Ctrl+Space` toggle bar, `Ctrl+Shift+Space` voice (`HOTKEY_TOGGLE=1`, `HOTKEY_VOICE=2`, F8 fallback), `F12`/`Esc`×2 stop, mouse takeover.
+Tray: `WM_APP_TRAY`, id 1, tooltip `Nyx (Ctrl+Space)` → KIRA equivalent; menu Toggle (1001), Settings (1002), Quit (1003).
+Messages: `WM_APP_UPDATE = WM_APP+1`, `WM_APP_DUCK = WM_APP+7`, `WM_APP_TRAY = WM_APP+10`.
+Window shape: region = orb + pill + panel only (click-through elsewhere), DPI v2 per monitor, `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`.
+`/settings` overlay rows (`main.rs:1157-1186`): order **Microphone → Speaker → Voice → Brain → Permissions → Gemini key → OpenAI key → Fireworks key → OpenRouter key**; 5 visible rows, scroll; row `x = pill_x+12`, `w = PILL_W-24`, `h = 40`, step 46, first `y = cap_y+14`; non-key rows: `<` zone `x+150..194`, value zone `x+194..w-44`, next zone `x+w-44..w`; key rows one hit zone `x+150..w`; defaults `Windows default`, `Windows default`, `Default voice`, `Gemini Live`, `Ask`; key status `Not set  ·  click to add`, `Saved  ·  click to update`, `Type or paste above, press Enter…`; Permissions labels `Ask` / `Never` / `Go ahead` / `Bypass`; 30 voice names `VOICES` (`main.rs:119-124`); `KEY_SLOTS` (`main.rs:144-149`).
+Files: `bar/src/main.rs`, `bar/src/gfx.rs`, `bar/src/hud.hlsl`, `bar/assets/geist.ttf`, `bar/assets/instrument.ttf`.
+
+### 9.3 ITACHI eye parity spec (from `Oculus.cs`, `Fx.hlsl`, `Ambient.cs`, `Kinds.cs`)
+
+State: `State { Ambient, Listening, Thinking, Speaking }`, `Deep`, `Hud`, `Parked`, `Still`, `Mine`.
+Springs: `X(0,7.5,.92)`, `Y(0,7.5,.92)`, `R(26,8.5,.9)`, pupil `.36/13/.7` with targets Listening `.44`, Thinking `.28`, Speaking `.34`; voice `(0,10,.9)`, ignition `(0,9,1)`, work `(0,5,1)`, look `(0,5,.9)`; gaze `(_look*.36, _lookY*.30)`.
+Timeline (`Cue`): boot ignite/travel/dock, deepen unlock/cage/spin/peak/set, relax lock; knock impulses on cage/gimbal/lens/unlock/peak/relax.
+Draw layers: shadow disc `Fx.Disc` + `Fx.Glow` + flash glow; two tilted orbits `Fx.Arc` far then near with travelling `Fx.Disc` lights; fine dial (`Forge.Arc` 68–76 + pale `Fx.Arc` ticks 72); three unequal cage arcs `(-20,88) (100,172) (184,328)` via `Fx.Metal` `Forge.Arc(81,94,-5,8,a0+5,a1-5,2.2)` + two `Fx.Arc` overlays; ball lens via `Fx.Iris` with `col(angle,gx,gy,lens) a(lit,pupil,flood,level+voice) b(turn,flash,lens,blur) c(Mark0..2,melt)`; outer hairline `101`, scale `105.5` with 120 ticks, two travelling arcs, work rings `101`, peak shock ring `112..242`, crimson `Fx.Flare`, near orbit, voice `Fx.Voice` (ring of 96 real levels, inner `r*1.15+open*.14`, reach `r*.62`, owner vs ITACHI flag).
+Shaders to copy verbatim from `Fx.hlsl`: `ps_iris` (full ray-traced dome, `relief`, `marks`, `wheel`, `melt`, `lattice`, fiber noise, dial, scale, dome reflections, strip, gold `Original` variant), `ps_metal`, `ps_glass`, `ps_text`, `ps_image`, `ps_line`, `ps_arc`, `ps_glow`, `ps_disc`, `ps_flare`, `ps_voice`, `ps_meter`, `ps_holo`, bloom/down/up/final; constants `ICE/CYAN/CRIM/GOLD/NAVY`, `accent()`.
+Resting form: `Ambient.cs` — 41 bars, pitch 4, 260×46, states Hidden/Idle/Listening/Speaking/Thinking/Attention/Paused, `Level()` history `.965` decay, `Mic(open)` signal dot, thinking runner 1900 ms sweep.
+ITACHI settings extras (`Kinds.cs` `Review`): **Show a window** Today, Knowledge, Task, Research, System, Close all; **Preview its states** Startup, Listening, Speaking, Working, Sharingan/Deep focus; **Typography** A Futuristic, B Cinematic, C Optical; **Sounds** every cue (advanced→Sharingan, shift→Deepen); **Voice and motion** Hear “Jarvis”, Less motion, Dark visor, Mute, Close.
+Dock (`Hud.cs:99`): Talk, Type, Today, System, Storage, Accounts, Sharingan, Controls, Close.
+
+### 9.4 Gap ledger (KIRA v0.1.4 vs target)
+
+| # | Gap | Fix | Task |
+|---|---|---|---|
+| G1 | KIRA bar is WPF XAML glass, not Nyx `hud.hlsl` liquid-glass orb+pill+panel | Port `hud.hlsl` verbatim into `Kira.Avie` D3D11 renderer hosted in the 680×560 window | PB-1 |
+| G2 | No Nyx orb states/palettes/morph, caption expand, answer card, key-fact pill, Copy | Copy `main.rs:1120-1560` layout + state machine line-for-line | PB-2 |
+| G3 | Bar buttons/hit zones differ (KIRA text buttons mic/≡/⚙/—/✕) | Exact mic/speaker/stop zones and glyphs (`\uE720 \uF781 \uE767 \uE74F`) with Segoe MDL2/Fluent icon font | PB-2 |
+| G4 | Settings is a separate WPF dialog | Nyx in-bar `/settings` overlay: exact 9 rows, order, columns, scroll, key capture | PB-3 |
+| G5 | Hotkeys/tray/messages differ | `Ctrl+Space` toggle, `Ctrl+Shift+Space` voice, F8 fallback env, F12/Esc×2 stop, tray Toggle/Settings/Quit, `WM_APP_DUCK`, region shape | PB-4 |
+| G6 | KIRA eye shader lacks `relief`/raymarch, `lattice`, dome reflections, orbits, cage, dial, flare, 96-level voice ring | Port full `Fx.hlsl` + `Oculus.cs` draw order; keep `kira-eye.hlsl` only as fallback | PB-5 |
+| G7 | No ITACHI boot/deepen/relax cue timeline, knock, Parked/Still | Port `Cue` constants, score events, spring timeline | PB-5 |
+| G8 | No ITACHI Ambient 41-bar resting line | Port `Ambient.cs` as strip composited with the eye stage | PB-6 |
+| G9 | No ITACHI Controls settings extras | Add as extra Settings section "ITACHI" behind Nyx overlay | PB-7 |
+| G10 | Exit/stop differs (KIRA Hide/Quit text buttons) | Match Nyx stop/quit rules; keep drag-move as KIRA extension only | PB-2 |
+| G11 | Fonts: KIRA Segoe UI; Nyx Geist + Instrument | Embed the two Nyx TTFs in `Kira.Avie` with license file | PB-1 |
+| G12 | No visual parity checks | Extend `tools/EyePreview` + new `tools/BarPreview` frame dumps compared to reference | PB-8 |
+
+### 9.5 Tasks (each builds, is checked, and is committed)
+
+**PB-1 — D3D11 bar renderer skeleton.** `src/Kira.Avie/NyxHud.hlsl` (verbatim `hud.hlsl`), `src/Kira.Avie/NyxBarRenderer.cs` (D3D11 texture → `D3DImage`/swap chain; cbuffer matching `hud.hlsl` `Params`), fonts embedded. Acceptance: `BarPreview` writes `bar-idle.png` 680×560; orb at (340,48) r 34, pill at (70,96) 540×46.
+
+**PB-2 — Bar layout, input and states.** `src/Kira.App/NyxBarController.cs` porting `main.rs`: `HudState`, `Shared`, `CARET`, `cap_h`, `ACTION_VERBS`, `action_word`, `split_answer`, `key_fact`, settings rows; mic/speaker/stop rects, drag, copy. Acceptance: P2Smoke checks `action_word`, `split_answer`, `key_fact`, rects at DPI 1.0/1.5, caption height easing.
+
+**PB-3 — Nyx `/settings` overlay.** Rows 0–4 and key rows 10–13 with exact labels/order/geometry/scroll; mic/speaker/voice/brain/permissions cycles; keys into DPAPI; bar gear button removed. Acceptance: UIA list equals the 9 labels in order; P3Smoke checks row hit-testing.
+
+**PB-4 — Hotkeys, tray, messages, window shape.** `Ctrl+Space`, `Ctrl+Shift+Space`, `F12`/`Esc`×2, tray Toggle/Settings/Quit, `WM_APP_DUCK`, `WDA_EXCLUDEFROMCAPTURE`, region = orb + pill + panel. Acceptance: live hotkey test + region dump; drag-move saves position.
+
+**PB-5 — ITACHI eye renderer.** `src/Kira.Avie/Itachi/ItachiFx.hlsl` (verbatim `Fx.hlsl`) + `ItachiEye.cs` (`Oculus.cs` port: springs, states, `Deep`, `Boot`, `Deepen`, `Relax`, draw layers, `Cue` timing). Acceptance: `EyePreview` rest/listening/thinking/speaking/deep/original frames match ITACHI reference (pixel diff under threshold); P2Smoke checks spring/timeline constants.
+
+**PB-6 — Ambient line.** Render `Ambient.cs` 260×46 strip from live voice levels. Acceptance: preview shows 41 bars, `.965` decay, thinking runner.
+
+**PB-7 — ITACHI extras in Settings.** Second Settings section with Controls groups (window/state previews, sounds, typography A/B/C, voice & motion toggles, Sharingan/Deep focus) wired to config. Acceptance: each control changes config and visible state.
+
+**PB-8 — Visual verification and packaging.** `BarPreview`/`EyePreview` PNGs for every state at scale 1.0/1.25/1.5 compared to reference; sign, `SHA256SUMS`, release v0.2.0 setup only.
+
+### 9.6 Known limits / decision before PB-1
+- "Code to code" cannot be literal Rust→C#: HLSL is copied verbatim; Rust is ported line-for-line (same names, values, strings). If literal reuse is needed, Nyx's Rust binary would have to be shipped beside KIRA — not a C# app. Operator should confirm the port approach (or ask for the Rust binary option).
+- Nyx has no separate Settings window; KIRA's Settings dialog stays only for items Nyx lacks (providers/local models/dictation/connectors), opened from the ITACHI section or tray.
+- ITACHI Spatial uses DirectComposition overlay; KIRA uses WPF. A true pixel copy needs a D3D11 child swap chain under the bar window (planned in PB-1).
+
+### 9.7 API key storage and model selection (done 2026-12-24)
+
+Checked in the three references:
+- **Nyx**: keys go to Windows Credential Manager through `cmdkey /generic:Nyx/<Service> /user:nyx /pass:<key>` (`bar/src/main.rs:154-174`); read from env or the credential store in `nyx/api_brain.py:127-146` (`.secrets/<env>.key` last). Models are fixed per brain in `nyx/brains.json`: Fireworks `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` on `https://api.fireworks.ai/inference/v1`; OpenAI `gpt-4o`; OpenRouter `anthropic/claude-haiku-4.5`; Gemini Live default `gemini-4-live` (`nyx/model_policy.py:11`). A brain appears in `/settings` only when its key or CLI exists (`nyx/brains.py:101-138`).
+- **ITACHI**: keys are DPAPI-encrypted per Windows user with salt `itachi.v1` (`Itachi.Service/Basics.cs:11-21`), stored under names `gemini`, `ai.openai`, `ai.openrouter`, etc. (`Itachi.Service/Program.cs:55`). Pasting a key calls `ai.models` → GET `/models` → `Cloud.Pick` (`Itachi.Service/Cloud.cs:92-116`): drops `embed|whisper|tts|audio|image|imagen|veo|lyria|dall-e|moderation|realtime|transcri|-live|guard|sora|babbage|davinci|-search|computer-use|robotics|aqa`, OpenRouter keeps only tool-capable models, then suggests Gemini first `flash` (prefers `gemini-flash-latest`), OpenAI `*-mini`, OpenRouter `:free`, Groq `gpt-oss-120b`. `Itachi.Control/Setup.cs:54-100` saves the suggested model as `cloud.model.<id>` when none is chosen and makes that service active.
+- **Voxa**: Groq key is kept in its local config (`localStorage` + Voxa folder, `Voxa/voxa-main/index.html:264-274`), accepted only if it matches `^[A-Za-z0-9_\-]{20,}$`, and selects the engine label `Groq Whisper` (`index.html:328`); transcription posts `model=whisper-large-v3-turbo` to `https://api.groq.com/openai/v1/audio/transcriptions` (`index.html:628`).
+
+KIRA changes:
+- New `src/Kira.Core/ModelCatalog.cs`: key shape detection (Gemini `AIza`/`AQ.`, OpenRouter `sk-or-`, Groq `gsk_`, Fireworks `fw_`, OpenAI `sk-`), provider table (base URL, key page, chat/vision/speech defaults), ITACHI `Pick` filter and suggestion rules, live `FetchAsync` (`GET /models`, OpenRouter `/key` first).
+- `KiraConfig.Load` calls `ModelCatalog.Reconcile` so a Gemini key left on the OpenAI default is repaired on start.
+- `GeminiStt` sends a Groq key to Groq Whisper (`whisper-large-v3-turbo`); a Gemini key stays on Gemini speech.
+- Settings window: API key box detects the service as you type, sets provider/base/default models; new "Detect & fetch models" button fills a model picker from the key's own `/models` list; Save checks the key, picks the model and speech model, saves the key encrypted; added Speech model field; provider list adds openrouter, fireworks, groq.
+- P1Smoke: 17 new checks (detection, apply/reconcile, list parsing, live Gemini fetch with the stored key: 38 chat models, suggested `gemini-3.5-flash-lite`, speech `gemini-3.5-transcribe`). Total 40/40 pass; P2 and P3 smoke re-run.
+
+
+---
+
+## 10. Combined runtime — original Nyx bar + original ITACHI eye (2026-12-24)
+
+Decision: run the two references as their own code, not as ports. KIRA is the engine, settings host and tray.
+- `components/nyx-bar/nyx.exe` — original Nyx bar (Rust, `extracted/Nyx/Nyx-main/bar`, built with `cargo +stable-x86_64-pc-windows-gnu build --release --target x86_64-pc-windows-gnu`, linker `rust-lld`, llvm-mingw dlltool). Fonts are embedded. It renders with its own D3D11 `hud.hlsl`.
+- `components/itachi-eye/ItachiSpatial.exe` + `assets/` — original ITACHI eye (Itachi.Spatial + Fx.hlsl, self-contained single-file publish, 45 MB) with its own `cues.json`, fonts and `sounds/`. It runs its own overlay, boot animation, gaze, deep mode, cockpit panels and control pipe `ItachiSpatial-control`. Minimization is its own rest/ambient behaviour.
+- `src/Kira.App/ComponentsHost.cs` — starts both when `components/` sits beside KIRA (or in a parent folder in dev). Hides the WPF window; KIRA keeps tray, hotkeys, settings and the agent.
+  - Bar bridge: Nyx starts `<root>/python/python.exe <root>/nyx/v2_stream.py …`. KIRA copies itself there; in that argv mode `App.OnStartup` runs `BarShim` (no window): prints `@@status`, POSTs the goal to the loopback `BarBridgeServer` (bearer token in `%AppData%/KIRA/bar-bridge.json`), runs `MainWindow.RunForBarAsync` through the normal agent, prints `[nyx] <answer>` and the final JSON result. Warm start (`--goal-stdin`) is supported.
+  - Eye state: KIRA `StatusChanged` busy toggles ITACHI's own `work` command over its control pipe (Thinking ↔ Ambient); `App.Config.Eye` sets `eye.sharingan` / `eye.original` after the eye starts.
+
+Verified live: KIRA, nyx.exe and ItachiSpatial.exe all start and respond. Bridge POST returned `{"status":"done","answer":"bar bridge ok"}`. Bar shim returned `@@status working`, `[nyx] shim ok`, `{"status":"done","answer":"shim ok"}` (exit 0). ITACHI eye `report`: median 10.00 ms/frame, p95 11.49 ms, p99 12.25 ms (~100 fps), 34 MB working set.
+
+Not done yet: installer does not package `components/` (KIRA-Setup.exe still embeds only KIRA.exe); voice button on the Nyx bar returns a text note (KIRA mic stays on its own hotkeys); Nyx `/settings` keys still go to Windows Credential Manager (`cmdkey Nyx/...`) and do not update KIRA's DPAPI key; ITACHI Spatial and KIRA both register global hotkeys, so some collide; panels are not driven from KIRA data.
+
+
+### v0.2.0 packaging (2026-12-24)
+- Settings now has an Updates section: "Check for updates" (GitHub latest release, or the owner's manifest URL when set), status text, Open release page, and the auto-check switch. `UpdateService.CheckAsync` holds the logic; start-up check uses it too.
+- Setup is now an MSI: `installer/msi/Kira.wxs` (WiX v5.0.2, per-user, `%LocalAppData%\KIRA`, Start Menu + Desktop shortcuts, uninstall entry) carrying KIRA.exe and `components/` (Nyx bar and ITACHI eye with assets). Built with `wix build installer/msi/Kira.wxs -b stage=<abs stage> -o publish/KIRA-Setup.msi -arch x64`. Verified by `msiexec /a` extraction (133 MB, all files present).
+- README.md added at the repo root (features, install, hotkeys, settings, build, credits).
+- Checks: build clean; P1 45/45 (incl. live GitHub update check), P2 26/26, P3 47/47.

@@ -7,3 +7,4 @@ publish/
 *.db-wal
 *.db-shm
 *.log
+components/nyx-bar/python/

@@ -26,10 +26,23 @@ public partial class App : Application
     public static GoogleConnector Google { get; private set; } = null!;
     public static LocalLlmServer? LocalModel { get; set; }
     public static string LocalModelBaseUrl { get; set; } = "";
+    private static bool _bridgeMode;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // The Nyx bar starts its backend as "python.exe <root>/nyx/v2_stream.py …".
+        // When KIRA is copied to that python.exe it enters bridge mode here instead of opening a window.
+        var cmd = Environment.GetCommandLineArgs();
+        if (cmd.Length > 1 && cmd.Skip(1).Any(a => a.EndsWith("v2_stream.py", StringComparison.OrdinalIgnoreCase)))
+        {
+            _bridgeMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            BarShim.Run(cmd);
+            Shutdown(0);
+            return;
+        }
 
         Secrets.MigrateLegacy();
         Config = KiraConfig.Load();
@@ -60,14 +73,16 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+        // When the bundled originals are present, the Nyx bar is the bar and ITACHI's eye is the eye.
+        // KIRA's own WPF window steps aside and keeps running as the engine (tray, hotkeys, settings).
+        if (ComponentsHost.TryStart(window)) window.Hide();
         Bus.Publish(new StatusChanged(
             $"Ready — Ctrl+Alt+Space to type", false));
 
         // ITACHI sound score: pre-render every cue, then play the wake score on startup.
         SoundService.Warm();
         if (Config.StartupSequence) Task.Run(() => SoundService.Play("startup"));
-        if (Config.CheckUpdates && !string.IsNullOrWhiteSpace(Config.UpdateManifestUrl))
-            _ = Task.Run(CheckForUpdatesAsync);
+        if (Config.CheckUpdates) _ = Task.Run(CheckForUpdatesAsync);
     }
 
     /// <summary>Opt-in update check: shows a notice only. Download and install stay owner actions.</summary>
@@ -75,12 +90,9 @@ public partial class App : Application
     {
         try
         {
-            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var json = await http.GetStringAsync(Config.UpdateManifestUrl).ConfigureAwait(false);
-            var manifest = UpdateService.ParseManifest(json);
-            if (manifest is null) return;
-            if (UpdateService.IsNewer(VersionInfo.Current, manifest.Version))
-                Bus.Publish(new StatusChanged($"Update {manifest.Version} is available. Open Settings to download.", false));
+            var r = await UpdateService.CheckAsync(Config.UpdateManifestUrl, VersionInfo.Current).ConfigureAwait(false);
+            if (r.UpdateAvailable)
+                Bus.Publish(new StatusChanged($"Update {r.Version} is available. Open Settings to download.", false));
         }
         catch { /* offline: stay quiet */ }
     }
@@ -98,6 +110,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (_bridgeMode) { base.OnExit(e); return; }
+        try { ComponentsHost.Stop(); } catch { }
         try { LocalModel?.Dispose(); } catch { }
         try { Mcp?.Dispose(); } catch { }
         try { VoiceInput?.Dispose(); } catch { }

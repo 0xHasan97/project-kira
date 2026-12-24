@@ -107,15 +107,18 @@ public sealed class KiraConfig
                 }
                 loaded.ApiKey = Secrets.Get(Secrets.ApiKeyName);
                 loaded.GoogleClientSecret = Secrets.Get(Secrets.GoogleClientSecretName);
+                ModelCatalog.Reconcile(loaded);
                 return loaded;
             }
         }
         catch { /* fall through to defaults */ }
-        return new KiraConfig
+        var fresh = new KiraConfig
         {
             ApiKey = Secrets.Get(Secrets.ApiKeyName),
             GoogleClientSecret = Secrets.Get(Secrets.GoogleClientSecretName)
         };
+        if (!string.IsNullOrWhiteSpace(fresh.ApiKey)) ModelCatalog.Apply(fresh.ApiKey, fresh);
+        return fresh;
     }
 
     public void Save()

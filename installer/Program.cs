@@ -27,7 +27,7 @@ try
     using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\KIRA"))
     {
         key?.SetValue("DisplayName", "KIRA");
-        key?.SetValue("DisplayVersion", "0.1.4");
+        key?.SetValue("DisplayVersion", "0.2.0");
         key?.SetValue("InstallLocation", targetDir);
         key?.SetValue("UninstallString", $"cmd /c rmdir /s /q \"{targetDir}\"");
         key?.SetValue("NoModify", 1, Microsoft.Win32.RegistryValueKind.DWord);

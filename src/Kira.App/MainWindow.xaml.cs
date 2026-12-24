@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private float _voice;      // ITACHI b voice presence (smoothed)
     private float _work;       // ITACHI work level for the outer arcs
     private bool _dictating;
+    private volatile string _lastStatus = "";   // last non-busy status text: the answer for the Nyx bar bridge
     private double _micLevel;  // live microphone RMS while listening
     private float _level;      // smoothed voice level sent to the eye
     private int _lastDictatedLength;
@@ -397,6 +398,7 @@ public partial class MainWindow : Window
         App.Bus.Subscribe<PointerTarget>(e => Dispatcher.Invoke(() => _pointer?.Flash(e.X, e.Y)));
 
         App.Bus.Subscribe<TranscriptReady>(e => Dispatcher.Invoke(async () => await SubmitTextAsync(e.Text)));
+        App.Bus.Subscribe<StatusChanged>(e => { if (!e.IsBusy) _lastStatus = e.Text; });
 
         App.Bus.Subscribe<ListenStateChanged>(e => Dispatcher.Invoke(() =>
         {
@@ -742,6 +744,15 @@ public partial class MainWindow : Window
             return sel == before ? "" : sel;
         }
         catch { return ""; }
+    }
+
+    /// <summary>Entry point for the bundled Nyx bar: runs one goal through the normal KIRA pipeline and returns the answer.</summary>
+    public async Task<string> RunForBarAsync(string goal)
+    {
+        _lastStatus = "";
+        try { await SubmitTextAsync(goal); }
+        catch (Exception ex) { _lastStatus = "Error: " + ex.Message; }
+        return _lastStatus;
     }
 
     private async Task SubmitTextAsync(string text)

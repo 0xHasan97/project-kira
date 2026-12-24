@@ -133,6 +133,55 @@ public static class UpdateService
             ? null : "hash mismatch";
     }
 
+    public const string GitHubLatestUrl = "https://api.github.com/repos/0xHasan97/project-kira/releases/latest";
+
+    public sealed record CheckResult(bool UpdateAvailable, string Version, string Url, string Message);
+
+    /// <summary>Reads the GitHub "latest release" reply: tag_name and html_url. Drafts and pre-releases are ignored.</summary>
+    public static (string Version, string Url)? ParseGitHubRelease(string json)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var r = doc.RootElement;
+            if (r.TryGetProperty("draft", out var d) && d.ValueKind == System.Text.Json.JsonValueKind.True) return null;
+            if (r.TryGetProperty("prerelease", out var pr) && pr.ValueKind == System.Text.Json.JsonValueKind.True) return null;
+            var tag = r.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
+            var url = r.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
+            if (tag.StartsWith("v", StringComparison.OrdinalIgnoreCase)) tag = tag[1..];
+            if (tag.Length == 0 || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return null;
+            return (tag, url);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Checks for a newer release. Uses the owner's manifest when set, otherwise GitHub's latest release.</summary>
+    public static async Task<CheckResult> CheckAsync(string? manifestUrl, string current, CancellationToken ct = default)
+    {
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("KIRA/" + current);
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(manifestUrl))
+            {
+                var json = await http.GetStringAsync(manifestUrl.Trim(), ct).ConfigureAwait(false);
+                var m = ParseManifest(json);
+                if (m is null) return new(false, "", "", "The update manifest is not valid.");
+                var newer = IsNewer(current, m.Version);
+                return new(newer, m.Version, m.Url, newer ? $"Update {m.Version} is available. You have {current}." : $"You have the newest version ({current}).");
+            }
+            var gh = await http.GetStringAsync(GitHubLatestUrl, ct).ConfigureAwait(false);
+            var r = ParseGitHubRelease(gh);
+            if (r is null) return new(false, "", "", "GitHub did not return a release.");
+            var n = IsNewer(current, r.Value.Version);
+            return new(n, r.Value.Version, r.Value.Url, n ? $"Update {r.Value.Version} is available. You have {current}." : $"You have the newest version ({current}).");
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or OperationCanceledException)
+        {
+            return new(false, "", "", "Could not check for updates. Check the internet connection.");
+        }
+    }
+
     public static Manifest? ParseManifest(string json)
     {
         try
