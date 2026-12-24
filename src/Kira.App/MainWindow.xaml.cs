@@ -12,6 +12,7 @@ using Kira.Input;
 using Kira.Voice;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using Application = System.Windows.Application;
+using Point = System.Windows.Point;
 
 namespace Kira.App;
 
@@ -38,8 +39,12 @@ public partial class MainWindow : Window
     private IntPtr _hwnd;
     private bool _busy;
     private bool _advanced;
+    private bool _duck;
+    private bool _passThrough;
     private float _ignition;
     private float _melt;
+    private float _lookX;
+    private float _lookY;
     private readonly DateTime _started = DateTime.UtcNow;
 
     // Nyx-style action verbs (bar/src/main.rs:45-47)
@@ -151,6 +156,25 @@ public partial class MainWindow : Window
                 var startup = App.Config.StartupSequence
                     ? Math.Min(1f, (float)(DateTime.UtcNow - _started).TotalSeconds / 0.8f)
                     : 1f;
+                // ITACHI gaze: the eye looks toward the mouse pointer (relative to the eye centre).
+                float tx = 0f, ty = 0f;
+                if (App.Config.EyeFollowMouse && GetCursorPos(out var cur))
+                {
+                    try
+                    {
+                        var dpi = VisualTreeHelper.GetDpi(this);
+                        var origin = PointToScreen(new Point(0, 0));
+                        var cx = origin.X + Width * 0.5 * dpi.DpiScaleX;
+                        var cy = origin.Y + 105.0 * dpi.DpiScaleY;
+                        tx = (float)Math.Clamp((cur.X - cx) / (620.0 * dpi.DpiScaleX), -1.0, 1.0);
+                        ty = (float)Math.Clamp((cur.Y - cy) / (420.0 * dpi.DpiScaleY), -1.0, 1.0);
+                    }
+                    catch { /* window not on screen yet */ }
+                }
+                _lookX += (tx - _lookX) * 0.18f;
+                _lookY += (ty - _lookY) * 0.18f;
+                UpdateClickThrough();
+
                 var original = string.Equals(App.Config.Eye, "original", StringComparison.OrdinalIgnoreCase);
                 var state = new EyeState(
                     Melt: _melt,
@@ -162,7 +186,9 @@ public partial class MainWindow : Window
                     Angle: 0f,
                     Focus: _ignition,
                     Blur: 0f,
-                    Pupil: 0.135f);
+                    Pupil: 0.135f,
+                    LookX: _lookX * 0.36f,   // ITACHI Oculus.Gaze gain (look x * .36)
+                    LookY: _lookY * 0.30f);  // ITACHI Oculus.Gaze gain (look y * .30)
                 _eye.Render(state);
             };
             _eyeTimer.Start();
@@ -183,7 +209,45 @@ public partial class MainWindow : Window
 
     private void SetDuck(bool duck)
     {
-        if (_hwnd != IntPtr.Zero) NativeHotkeys.SetClickThrough(_hwnd, duck);
+        _duck = duck;
+        ApplyClickThrough();
+    }
+
+    private void ApplyClickThrough()
+    {
+        if (_hwnd != IntPtr.Zero) NativeHotkeys.SetClickThrough(_hwnd, _duck || _passThrough);
+    }
+
+    // Nyx behaviour: only the pill, the reply card and the badges take the mouse; the empty
+    // window area lets clicks reach the apps below.
+    private void UpdateClickThrough()
+    {
+        if (_hwnd == IntPtr.Zero || !IsVisible) return;
+        var over = true;
+        if (GetCursorPos(out var cur))
+        {
+            try
+            {
+                var dpi = VisualTreeHelper.GetDpi(this);
+                var origin = PointToScreen(new Point(0, 0));
+                var pt = new Point((cur.X - origin.X) / dpi.DpiScaleX, (cur.Y - origin.Y) / dpi.DpiScaleY);
+                over = InBounds(InputPanel, pt) || InBounds(TranscriptPanel, pt) || InBounds(BadgesPanel, pt);
+            }
+            catch { over = true; }
+        }
+        var pass = !over && !CommandBox.IsKeyboardFocused;
+        if (pass != _passThrough)
+        {
+            _passThrough = pass;
+            ApplyClickThrough();
+        }
+    }
+
+    private bool InBounds(FrameworkElement el, Point p)
+    {
+        if (!el.IsVisible || el.ActualWidth <= 0) return false;
+        var r = el.TransformToAncestor(this).TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+        return r.Contains(p);
     }
 
     private void PositionAtTop()
@@ -382,25 +446,33 @@ public partial class MainWindow : Window
         if (msg == 0x0312)   // WM_HOTKEY
         {
             var id = wParam.ToInt32();
-            if (id == HotkeyId) { Show(); Activate(); ToggleInput(); handled = true; }
+            if (id == HotkeyId || id == HotkeyToggleId) { ToggleBar(); handled = true; }
             else if (id == HotkeyVoiceId) { ToggleListening(); handled = true; }
-            else if (id == HotkeyToggleId)
-            {
-                if (IsVisible) Hide(); else { Show(); Activate(); PositionAtTop(); }
-                handled = true;
-            }
         }
         return IntPtr.Zero;
     }
 
-    private void ToggleInput()
+    // Nyx toggle: the hotkey opens the bar ready for typing, or hides it (stopping a running task).
+    private void ToggleBar()
     {
-        // Nyx: the pill is always visible; the hotkey focuses its inline input.
-        InputPanel.Visibility = Visibility.Visible;
-        Activate();
-        CommandBox.Focus();
-        CommandBox.SelectAll();
+        if (!IsVisible)
+        {
+            Show();
+            PositionAtTop();
+            _passThrough = false;
+            ApplyClickThrough();
+            Activate();
+            CommandBox.Focus();
+            CommandBox.SelectAll();
+            return;
+        }
+        if (_busy) _currentRun?.Cancel();
+        CommandBox.Text = "";
+        Keyboard.ClearFocus();
+        Hide();
     }
+
+    private void HideBar(object sender, RoutedEventArgs e) => Hide();
 
     private void OnDeactivated(object sender, EventArgs e)
     {

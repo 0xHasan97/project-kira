@@ -37,6 +37,7 @@ public sealed class KiraConfig
     public double AdditionalSpendingLimitInr { get; set; }
     public string AutonomyMode { get; set; } = "Autonomous";
     public string Eye { get; set; } = "sharingan";   // sharingan | original
+    public bool EyeFollowMouse { get; set; } = true;  // ITACHI gaze: eye looks toward the pointer
     public bool MotionReduced { get; set; }
     public bool StartupSequence { get; set; } = true;
 

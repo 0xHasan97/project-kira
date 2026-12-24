@@ -60,6 +60,8 @@ public partial class SettingsWindow : Window
         ReadAloudCheck.IsChecked = _config.Voice.ReadAloudReplies;
         ContinuousReaderCheck.IsChecked = _config.Voice.ContinuousTextReader;
         ReducedMotionCheck.IsChecked = _config.MotionReduced;
+        EyeFollowCheck.IsChecked = _config.EyeFollowMouse;
+        StartupSequenceCheck.IsChecked = _config.StartupSequence;
         foreach (var item in EyeCombo.Items)
         {
             if (item is System.Windows.Controls.ComboBoxItem cbi &&
@@ -137,6 +139,8 @@ public partial class SettingsWindow : Window
         _config.Voice.ReadAloudReplies = ReadAloudCheck.IsChecked == true;
         _config.Voice.ContinuousTextReader = ContinuousReaderCheck.IsChecked == true;
         _config.MotionReduced = ReducedMotionCheck.IsChecked == true;
+        _config.EyeFollowMouse = EyeFollowCheck.IsChecked == true;
+        _config.StartupSequence = StartupSequenceCheck.IsChecked == true;
         _config.Eye = (EyeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "sharingan";
         _config.InteractionMode = (ModeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Drive";
         _config.SoundEnabled = SoundCheck.IsChecked == true;

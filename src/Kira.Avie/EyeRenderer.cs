@@ -13,7 +13,8 @@ namespace Kira.Avie;
 
 public readonly record struct EyeState(float Melt, float Red, bool Original,
     float Ignition, float VoiceLevel, bool ReducedMotion,
-    float Angle = 0f, float Focus = 0f, float Blur = 0f, float Pupil = 0.135f);
+    float Angle = 0f, float Focus = 0f, float Blur = 0f, float Pupil = 0.135f,
+    float LookX = 0f, float LookY = 0f);
 
 /// <summary>
 /// Renders the ITACHI-port optical core (kira-eye.hlsl, ps_iris) with D3D11 and presents it on a
@@ -92,7 +93,7 @@ public sealed class EyeRenderer : IDisposable
         _cb = new D3DBuffer(_device, new BufferDescription
         {
             BindFlags = BindFlags.ConstantBuffer, Usage = ResourceUsage.Dynamic,
-            SizeInBytes = 48, CpuAccessFlags = CpuAccessFlags.Write
+            SizeInBytes = 64, CpuAccessFlags = CpuAccessFlags.Write
         });
         _dummy = new D3DBuffer(_device, new BufferDescription
         {
@@ -112,11 +113,12 @@ public sealed class EyeRenderer : IDisposable
     public void Render(EyeState state)
     {
         if (!state.ReducedMotion) _phase += 0.03f;
-        var data = new float[12]
+        var data = new float[16]
         {
             state.Melt, state.Red, state.Original ? 1f : 0f, _phase,
             state.Ignition, state.VoiceLevel, state.ReducedMotion ? 1f : 0f, state.Angle,
-            state.Pupil, state.Focus, 1f, state.Blur
+            state.Pupil, state.Focus, 1f, state.Blur,
+            state.LookX, state.LookY, 0f, 0f
         };
         lock (_lock)
         {

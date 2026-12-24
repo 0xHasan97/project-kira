@@ -267,6 +267,20 @@
                 </StackPanel>
             </Border>
 
+            <!-- Section: ITACHI optical core and shortcuts -->
+            <TextBlock Text="I T A C H I  O P T I C A L  C O R E" Foreground="{StaticResource DimBrush}" FontSize="10"
+                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,0,16">
+                <StackPanel>
+                    <CheckBox x:Name="EyeFollowCheck" Content="Eye follows the mouse pointer (ITACHI gaze)"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="StartupSequenceCheck" Content="Eye ignition on startup"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,8"/>
+                    <TextBlock Foreground="{StaticResource DimBrush}" FontSize="11" TextWrapping="Wrap"
+                               Text="Shortcuts: Ctrl+Alt+Space open or hide the bar · Ctrl+Alt+H hide or show · Ctrl+Alt+V talk · Ctrl+Alt+End emergency stop"/>
+                </StackPanel>
+            </Border>
+
             <!-- Section: Connectors -->
             <TextBlock Text="C O N N E C T O R S" Foreground="{StaticResource DimBrush}" FontSize="10"
                        FontWeight="SemiBold" Margin="0,0,0,8"/>

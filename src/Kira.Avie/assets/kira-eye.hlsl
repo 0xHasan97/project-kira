@@ -13,6 +13,7 @@ cbuffer EyeParams : register(b0)
     float4 p0; // x=melt(0..1), y=red flood(0..1), z=original eye, w=time
     float4 p1; // x=ignition, y=voice level, z=reduced motion, w=pattern angle
     float4 p2; // x=pupil, y=focus flash, z=presence, w=blur (radians)
+    float4 p3; // x=look x (yaw), y=look y (pitch), z/w unused (ITACHI gaze)
 };
 
 struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
@@ -118,7 +119,7 @@ float4 ps(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     float4 a = float4(p1.x, p2.x, p0.y, p1.y);         // ignition, pupil, red flood, voice level
     float4 b = float4(p0.w * .18, p2.y, p2.z, p2.w);   // fibre turn, focus flash, presence, blur
     float4 c = float4(1, 1, 1, saturate(p0.x));        // three marks on, how far they became the wheel
-    float4 col = float4(p1.w + p0.w * .06, 0, 0, 1);   // pattern angle, look x, look y, alpha
+    float4 col = float4(p1.w + p0.w * .06, p3.x, p3.y, 1);   // pattern angle, look x, look y, alpha
     float4 mood = float4(p0.x, 0, p0.z, 0);            // advanced, sweep, original eye, eye distance
 
     float2 p = (uv * 2 - 1) * 1.05;
