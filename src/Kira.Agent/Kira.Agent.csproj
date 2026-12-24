@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kira.Core\Kira.Core.csproj" />
+    <ProjectReference Include="..\Kira.Guard\Kira.Guard.csproj" />
+    <ProjectReference Include="..\Kira.Store\Kira.Store.csproj" />
+    <ProjectReference Include="..\Kira.Screen\Kira.Screen.csproj" />
+    <ProjectReference Include="..\Kira.Input\Kira.Input.csproj" />
+    <ProjectReference Include="..\Kira.Voice\Kira.Voice.csproj" />
+  </ItemGroup>
+</Project>

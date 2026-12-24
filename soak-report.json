@@ -1,0 +1,69 @@
+{
+  "durationRequestedS": 60,
+  "durationActualS": 60.1,
+  "iterations": 479,
+  "errors": 0,
+  "ledgerVerified": true,
+  "memory": [
+    {
+      "seconds": 0,
+      "managedMb": 0.1,
+      "privateMb": 22.9
+    },
+    {
+      "seconds": 5,
+      "managedMb": 8.3,
+      "privateMb": 63.5
+    },
+    {
+      "seconds": 10.1,
+      "managedMb": 8.3,
+      "privateMb": 48.9
+    },
+    {
+      "seconds": 15.1,
+      "managedMb": 8.3,
+      "privateMb": 75.6
+    },
+    {
+      "seconds": 20.1,
+      "managedMb": 8.3,
+      "privateMb": 74.2
+    },
+    {
+      "seconds": 25.2,
+      "managedMb": 8.3,
+      "privateMb": 67.2
+    },
+    {
+      "seconds": 30.2,
+      "managedMb": 8.3,
+      "privateMb": 76.4
+    },
+    {
+      "seconds": 35.2,
+      "managedMb": 8.3,
+      "privateMb": 54.1
+    },
+    {
+      "seconds": 40.3,
+      "managedMb": 8.3,
+      "privateMb": 62
+    },
+    {
+      "seconds": 45.3,
+      "managedMb": 8.4,
+      "privateMb": 53.6
+    },
+    {
+      "seconds": 50.3,
+      "managedMb": 8.4,
+      "privateMb": 71.1
+    },
+    {
+      "seconds": 55.4,
+      "managedMb": 8.4,
+      "privateMb": 81
+    }
+  ]
+}

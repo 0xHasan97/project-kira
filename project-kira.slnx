@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kira.Agent/Kira.Agent.csproj" />
+    <Project Path="src/Kira.App/Kira.App.csproj" />
+    <Project Path="src/Kira.Avie/Kira.Avie.csproj" />
+    <Project Path="src/Kira.Core/Kira.Core.csproj" />
+    <Project Path="src/Kira.Guard/Kira.Guard.csproj" />
+    <Project Path="src/Kira.Input/Kira.Input.csproj" />
+    <Project Path="src/Kira.Screen/Kira.Screen.csproj" />
+    <Project Path="src/Kira.Store/Kira.Store.csproj" />
+    <Project Path="src/Kira.Voice/Kira.Voice.csproj" />
+  </Folder>
+</Solution>

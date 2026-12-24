@@ -1,0 +1,125 @@
+<Application x:Class="Kira.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <!-- Nyx-inspired palette: deep dark glass with violet accent -->
+        <SolidColorBrush x:Key="GlassBrush" Color="#CC0C0C14"/>
+        <SolidColorBrush x:Key="GlassBrushLight" Color="#991A1A2E"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#FF7C6BF0"/>
+        <SolidColorBrush x:Key="AccentGlow" Color="#447C6BF0"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#FFF2F2F7"/>
+        <SolidColorBrush x:Key="DimBrush" Color="#FF8A8A9A"/>
+        <SolidColorBrush x:Key="SuccessBrush" Color="#FF34D399"/>
+        <SolidColorBrush x:Key="ErrorBrush" Color="#FFF87171"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#FFFBBF24"/>
+
+        <!-- Main glass bar: Nyx-style rounded pill with subtle border glow -->
+        <Style x:Key="GlassBar" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource GlassBrush}"/>
+            <Setter Property="CornerRadius" Value="23"/>
+            <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="32" ShadowDepth="0" Opacity="0.6" Color="#44000000"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Inner pill for input/reply areas -->
+        <Style x:Key="Pill" TargetType="Border">
+            <Setter Property="Background" Value="#18FFFFFF"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="BorderBrush" Value="#11FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <!-- Animated orb: Nyx's liquid-glass sphere approximated via radial gradient + pulse -->
+        <RadialGradientBrush x:Key="OrbGradient" GradientOrigin="0.35,0.35" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+            <GradientStop Color="#FFB4A5FF" Offset="0"/>
+            <GradientStop Color="#FF7C6BF0" Offset="0.5"/>
+            <GradientStop Color="#FF3D2E99" Offset="1"/>
+        </RadialGradientBrush>
+
+        <Style x:Key="OrbStyle" TargetType="Ellipse">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Fill" Value="{StaticResource OrbGradient}"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="0" Color="#887C6BF0" Opacity="0.8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Command text box: transparent, crisp -->
+        <Style x:Key="CommandBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Status text -->
+        <Style x:Key="StatusText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Action verb label (Nyx pattern: "Clicking", "Typing", etc.) -->
+        <Style x:Key="ActionLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Icon buttons: minimal, round hover -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#33FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Badge style for Opensky-style numbered overlay labels -->
+        <Style x:Key="BadgeStyle" TargetType="Border">
+            <Setter Property="Background" Value="#DD7C6BF0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="BorderBrush" Value="#44FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </Application.Resources>
+</Application>

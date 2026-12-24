@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRA Companion</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>body{background:#0c0c14;color:#f2f2f7;font-family:system-ui;margin:0;padding:24px}a{color:#7c6bf0}input,button{font-size:16px;padding:8px;border-radius:8px;border:0}input{width:100%;margin:6px 0;background:#1a1a2e;color:#fff}</style>
+</head>
+<body>
+<h1>KIRA Companion</h1>
+<p>KIRA runs on your Windows PC. It is not reachable from the internet.</p>
+<p>Copy the <code>url</code> and <code>token</code> from <code>%AppData%\KIRA\mcp.json</code> on the PC. Use KIRA from this device only on the same private network with a port forward you trust.</p>
+<input id="url" placeholder="http://127.0.0.1:PORT/mcp">
+<input id="token" placeholder="bearer token">
+<button onclick="ask()">Ask KIRA status</button>
+<pre id="out"></pre>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+async function ask() {
+  const url = document.getElementById('url').value.trim();
+  const token = document.getElementById('token').value.trim();
+  const out = document.getElementById('out');
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'kira_status', arguments: {} } })
+    });
+    out.textContent = await res.text();
+  } catch (e) { out.textContent = 'Request failed: ' + e.message; }
+}
+</script>
+</body>
+</html>

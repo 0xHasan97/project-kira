@@ -1,0 +1,319 @@
+<Window x:Class="Kira.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KIRA Settings"
+        Icon="pack://application:,,,/kira-icon.ico"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Topmost="True">
+    <!-- Nyx-inspired glass settings panel: deep dark glass, violet accents, sectioned layout -->
+    <Border Style="{StaticResource GlassBar}" Width="480" Padding="28,24">
+        <StackPanel>
+            <!-- Header -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Image Grid.Column="0" Width="22" Height="22" Stretch="Uniform"
+                       Source="pack://application:,,,/kira-logo.png"
+                       VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock Grid.Column="1" Text="Settings" Foreground="{StaticResource TextBrush}"
+                           FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Button Grid.Column="2" Content="✕" Style="{StaticResource IconButton}"
+                        Click="OnCancel" FontSize="14" Padding="8,4"/>
+            </Grid>
+
+            <!-- Section: AI Provider -->
+            <TextBlock Text="A I  P R O V I D E R" Foreground="{StaticResource DimBrush}" FontSize="10"
+                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <Border Style="{StaticResource Pill}" Padding="14,12" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Provider" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ProviderCombo" Grid.Column="1" Style="{StaticResource {x:Type ComboBox}}"
+                                  Background="#22FFFFFF" Foreground="{StaticResource TextBrush}">
+                            <ComboBoxItem Content="openai"/>
+                            <ComboBoxItem Content="gemini"/>
+                            <ComboBoxItem Content="ollama"/>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Base URL" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="BaseUrlBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="12" Padding="8,5"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="API Key" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <PasswordBox x:Name="ApiKeyBox" Grid.Column="1" Background="#22FFFFFF"
+                                     Foreground="{StaticResource TextBrush}" BorderThickness="0"
+                                     Padding="8,5" FontSize="12"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Model" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ModelBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="12" Padding="8,5"/>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Vision model" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="VisionModelBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="12" Padding="8,5"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Section: Screen Capture -->
+            <TextBlock Text="S C R E E N  C A P T U R E" Foreground="{StaticResource DimBrush}" FontSize="10"
+                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <Border Style="{StaticResource Pill}" Padding="14,12" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Idle interval (ms)" Foreground="{StaticResource DimBrush}"
+                               FontSize="12" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <Slider x:Name="IdleIntervalSlider" Grid.Row="0" Grid.Column="1" Minimum="100" Maximum="1000"
+                            TickFrequency="50" Margin="4,0,4,8"/>
+                    <TextBlock x:Name="IdleIntervalVal" Grid.Row="0" Grid.Column="2" Foreground="{StaticResource TextBrush}"
+                               FontSize="11" VerticalAlignment="Center" Margin="0,0,0,8"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Active interval (ms)" Foreground="{StaticResource DimBrush}"
+                               FontSize="12" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <Slider x:Name="ActiveIntervalSlider" Grid.Row="1" Grid.Column="1" Minimum="30" Maximum="500"
+                            TickFrequency="10" Margin="4,0,4,8"/>
+                    <TextBlock x:Name="ActiveIntervalVal" Grid.Row="1" Grid.Column="2" Foreground="{StaticResource TextBrush}"
+                               FontSize="11" VerticalAlignment="Center" Margin="0,0,0,8"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Max width (px)" Foreground="{StaticResource DimBrush}"
+                               FontSize="12" VerticalAlignment="Center"/>
+                    <Slider x:Name="MaxWidthSlider" Grid.Row="2" Grid.Column="1" Minimum="640" Maximum="1920"
+                            TickFrequency="64" Margin="4,0,4,0"/>
+                    <TextBlock x:Name="MaxWidthVal" Grid.Row="2" Grid.Column="2" Foreground="{StaticResource TextBrush}"
+                               FontSize="11" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Section: Voice Profile -->
+            <TextBlock Text="VOICE PROFILE" Foreground="{StaticResource DimBrush}" FontSize="10"
+                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <Border Style="{StaticResource Pill}" Padding="14,12" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Voice" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="VoiceCombo" Grid.Column="1" Style="{StaticResource {x:Type ComboBox}}"
+                                  Background="#22FFFFFF" Foreground="{StaticResource TextBrush}"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="35"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Rate" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                        <Slider x:Name="RateSlider" Grid.Row="0" Grid.Column="1" Minimum="-10" Maximum="10"
+                                TickFrequency="1" Margin="4,0,4,6"/>
+                        <TextBlock x:Name="RateVal" Grid.Row="0" Grid.Column="2" Foreground="{StaticResource TextBrush}"
+                                   FontSize="11" VerticalAlignment="Center" Margin="0,0,0,6"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Volume" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                        <Slider x:Name="VolumeSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100"
+                                TickFrequency="5" Margin="4,0,4,6"/>
+                        <TextBlock x:Name="VolumeVal" Grid.Row="1" Grid.Column="2" Foreground="{StaticResource TextBrush}"
+                                   FontSize="11" VerticalAlignment="Center" Margin="0,0,0,6"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Pitch" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <Slider x:Name="PitchSlider" Grid.Row="2" Grid.Column="1" Minimum="-10" Maximum="10"
+                                TickFrequency="1" Margin="4,0,4,0"/>
+                        <TextBlock x:Name="PitchVal" Grid.Row="2" Grid.Column="2" Foreground="{StaticResource TextBrush}"
+                                   FontSize="11" VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Toggles -->
+            <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,0,20">
+                <StackPanel>
+                    <CheckBox x:Name="ReadAloudCheck" Content="Read replies aloud" Foreground="{StaticResource TextBrush}"
+                              FontSize="12" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="ContinuousReaderCheck" Content="Continuous screen text reader"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="ReducedMotionCheck" Content="Reduced motion"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,8"/>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Optical eye" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="EyeCombo" Grid.Column="1" Background="#22FFFFFF"
+                                  Foreground="{StaticResource TextBrush}">
+                            <ComboBoxItem Content="sharingan"/>
+                            <ComboBoxItem Content="original"/>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Action mode" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ModeCombo" Grid.Column="1" Background="#22FFFFFF"
+                                  Foreground="{StaticResource TextBrush}">
+                            <ComboBoxItem Content="Drive"/>
+                            <ComboBoxItem Content="Guide"/>
+                            <ComboBoxItem Content="DryRun"/>
+                            <ComboBoxItem Content="Background"/>
+                        </ComboBox>
+                    </Grid>
+                    <CheckBox x:Name="SoundCheck" Content="Sound cues" Foreground="{StaticResource TextBrush}"
+                              FontSize="12" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="OfflineOnlyCheck" Content="Offline only (block external model calls)"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,8"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Local speech command" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="SttCommandBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="11" Padding="8,5"/>
+                    </Grid>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Local model (.gguf)" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="LocalModelBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="11" Padding="8,5"/>
+                    </Grid>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Model SHA-256 pin" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ModelShaBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="11" Padding="8,5"/>
+                    </Grid>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Discipline" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="DisciplineCombo" Grid.Column="1" Background="#22FFFFFF"
+                                  Foreground="{StaticResource TextBrush}">
+                            <ComboBoxItem Content="Disabled"/>
+                            <ComboBoxItem Content="Gentle"/>
+                            <ComboBoxItem Content="Contextual"/>
+                            <ComboBoxItem Content="Authorized"/>
+                        </ComboBox>
+                    </Grid>
+                    <CheckBox x:Name="HandsFreeCheck" Content="Hands-free voice (wake phrase, auto-stop)"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,8,0,6"/>
+                    <CheckBox x:Name="CheckUpdatesCheck" Content="Check for updates (notify only)"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Section: Connectors -->
+            <TextBlock Text="C O N N E C T O R S" Foreground="{StaticResource DimBrush}" FontSize="10"
+                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <Border Style="{StaticResource Pill}" Padding="14,12" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Google client ID" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="GoogleClientIdBox" Grid.Column="1" Style="{StaticResource CommandBox}"
+                                 FontSize="11" Padding="8,5"/>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Google client secret" Foreground="{StaticResource DimBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <PasswordBox x:Name="GoogleSecretBox" Grid.Column="1" Background="#22FFFFFF"
+                                     Foreground="{StaticResource TextBrush}" BorderThickness="0"
+                                     Padding="8,5" FontSize="12"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Action buttons -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusLabel" Grid.Column="0" Foreground="{StaticResource DimBrush}"
+                           FontSize="11" VerticalAlignment="Center" Text=""/>
+                <Button Grid.Column="1" Content="Cancel" Width="90" Margin="0,0,10,0" Click="OnCancel"
+                        Style="{StaticResource IconButton}" FontSize="13" Padding="12,8"/>
+                <Button Grid.Column="2" Content="Save" Width="90" Click="OnSave"
+                        Style="{StaticResource AccentButton}" FontSize="13" Padding="12,8"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

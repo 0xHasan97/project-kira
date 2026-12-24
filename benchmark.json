@@ -1,0 +1,21 @@
+{
+  "measuredAt": "2026-12-24T15:38:23.8708549\u002B00:00",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "cpuCount": 12,
+  "runtime": "10.0.16",
+  "ocrAvailable": false,
+  "ocrLanguages": "",
+  "jpegBytes": 60928,
+  "captureGrabMedianMs": 14.94,
+  "captureGrabP95Ms": 18.16,
+  "frameWidth": 1280,
+  "frameHeight": 720,
+  "uiaElementsSeen": 20,
+  "uiaScanMedianMs": 584.73,
+  "soundCueBytes": 10924,
+  "soundSynthMs": 2.326,
+  "localSttCommand": "whisper-cli -m \u0022%USERPROFILE%\\whisper\\ggml-base.en.bin\u0022 -f \u0022{file}\u0022 -nt -np",
+  "localSttToolInstalled": false,
+  "llamaServerInstalled": false,
+  "ffmpegInstalled": false
+}

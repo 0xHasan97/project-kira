@@ -1,0 +1,9 @@
+{
+  "name": "KIRA Companion",
+  "short_name": "KIRA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c0c14",
+  "theme_color": "#7c6bf0",
+  "icons": []
+}

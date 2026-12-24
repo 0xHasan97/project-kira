@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\kira-icon.ico</ApplicationIcon>
+    <AssemblyName>KIRA</AssemblyName>
+    <RootNamespace>Kira.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\kira-icon.ico" />
+    <Resource Include="..\..\assets\kira-logo.png" />
+    <Resource Include="..\..\assets\kira-logo-dark.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kira.Core\Kira.Core.csproj" />
+    <ProjectReference Include="..\Kira.Avie\Kira.Avie.csproj" />
+    <ProjectReference Include="..\Kira.Guard\Kira.Guard.csproj" />
+    <ProjectReference Include="..\Kira.Store\Kira.Store.csproj" />
+    <ProjectReference Include="..\Kira.Screen\Kira.Screen.csproj" />
+    <ProjectReference Include="..\Kira.Voice\Kira.Voice.csproj" />
+    <ProjectReference Include="..\Kira.Input\Kira.Input.csproj" />
+    <ProjectReference Include="..\Kira.Agent\Kira.Agent.csproj" />
+  </ItemGroup>
+</Project>
