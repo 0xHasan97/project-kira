@@ -332,3 +332,8 @@ Not done yet: installer does not package `components/` (KIRA-Setup.exe still emb
 - Setup is now an MSI: `installer/msi/Kira.wxs` (WiX v5.0.2, per-user, `%LocalAppData%\KIRA`, Start Menu + Desktop shortcuts, uninstall entry) carrying KIRA.exe and `components/` (Nyx bar and ITACHI eye with assets). Built with `wix build installer/msi/Kira.wxs -b stage=<abs stage> -o publish/KIRA-Setup.msi -arch x64`. Verified by `msiexec /a` extraction (133 MB, all files present).
 - README.md added at the repo root (features, install, hotkeys, settings, build, credits).
 - Checks: build clean; P1 45/45 (incl. live GitHub update check), P2 26/26, P3 47/47.
+
+### v0.2.1 (2026-12-25)
+- ITACHI eye now runs with --alone --no-hotkeys --quiet-start and ITACHI_NO_SPAWN=1, so it no longer tries to start ItachiCore, registers hotkeys that clash with KIRA, or opens panels. The eye stays a pure visual overlay.
+- Rebuilt ItachiSpatial.exe with a --no-hotkeys flag and republished MSI.
+- Checks: build clean; P1 45/45, P2 26/26, P3 47/47; live bridge returns answers; eye pipe replies ok.

@@ -52,7 +52,12 @@ public static class ComponentsHost
             var eyeExe = Path.Combine(eyeDir, "ItachiSpatial.exe");
             if (File.Exists(eyeExe))
             {
-                _eye = Process.Start(new ProcessStartInfo(eyeExe) { WorkingDirectory = eyeDir, UseShellExecute = false });
+                var eyePsi = new ProcessStartInfo(eyeExe) { WorkingDirectory = eyeDir, UseShellExecute = false };
+                eyePsi.ArgumentList.Add("--alone");
+                eyePsi.ArgumentList.Add("--no-hotkeys");
+                eyePsi.ArgumentList.Add("--quiet-start");
+                eyePsi.Environment["ITACHI_NO_SPAWN"] = "1";
+                _eye = Process.Start(eyePsi);
                 var eyeKind = string.Equals(App.Config.Eye, "original", StringComparison.OrdinalIgnoreCase) ? "eye.original" : "eye.sharingan";
                 _ = Task.Run(async () => { await Task.Delay(2500); Eye(eyeKind); });
             }
