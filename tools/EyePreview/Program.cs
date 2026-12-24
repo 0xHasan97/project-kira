@@ -12,9 +12,12 @@ var thread = new Thread(() =>
     using var eye = new EyeRenderer();
     var phases = new (string Name, EyeState State)[]
     {
-        ("startup", new EyeState(0f, 1f, false, 1f, 0f, false)),
-        ("mission", new EyeState(1f, 1f, false, 1f, 0.4f, false, Focus: 0.4f)),
-        ("original", new EyeState(0.3f, 0.55f, true, 1f, 0f, false)),
+        ("rest-blue", new EyeState(0f, 0f, false, 1f, 0f, false, Pupil: 0.36f)),
+        ("working-red", new EyeState(0f, 1f, false, 1f, 0f, false, Pupil: 0.28f)),
+        ("deep-wheel", new EyeState(1f, 1f, false, 1f, 0f, false, Pupil: 0.28f)),
+        ("voice", new EyeState(0f, 0f, false, 1f, 0.9f, false, Pupil: 0.40f)),
+        ("voice-red", new EyeState(0f, 1f, false, 1f, 0.9f, false, Pupil: 0.30f)),
+        ("original-red", new EyeState(0.3f, 1f, true, 1f, 0f, false)),
     };
     foreach (var (name, state) in phases)
     {

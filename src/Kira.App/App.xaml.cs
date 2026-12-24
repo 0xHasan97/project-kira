@@ -62,6 +62,10 @@ public partial class App : Application
         window.Show();
         Bus.Publish(new StatusChanged(
             $"Ready — Ctrl+Alt+Space to type", false));
+
+        // ITACHI sound score: pre-render every cue, then play the wake score on startup.
+        SoundService.Warm();
+        if (Config.StartupSequence) Task.Run(() => SoundService.Play("startup"));
         if (Config.CheckUpdates && !string.IsNullOrWhiteSpace(Config.UpdateManifestUrl))
             _ = Task.Run(CheckForUpdatesAsync);
     }
@@ -96,7 +100,6 @@ public partial class App : Application
     {
         try { LocalModel?.Dispose(); } catch { }
         try { Mcp?.Dispose(); } catch { }
-        SoundService.Play("relax");
         try { VoiceInput?.Dispose(); } catch { }
         TextReader.Dispose();
         Screen.Dispose();

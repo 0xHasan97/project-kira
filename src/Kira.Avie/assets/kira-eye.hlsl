@@ -242,6 +242,16 @@ float4 ps(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     k += glow * strip * .42 * lit;
     k += lerp(glow, 1, .25) * fr * .75 * lit;
 
+    // ITACHI voice wave: rings leave the eye while the owner talks or KIRA speaks (a.w = live voice level)
+    if (a.w > .002)
+    {
+        float ph = frac(p0.w * .8);
+        float ringR = .78 + .21 * ph;
+        float wave = exp(-pow((r0 - ringR) / .035, 2)) * (1 - ph);
+        k += lerp(CYAN, float3(1.2, .32, .28), a.z) * wave * (1.15 * a.w);
+        k *= 1 + .12 * a.w * (.5 + .5 * sin(p0.w * 22));
+    }
+
     if (mood.z > .5) k = lerp(k, float3(k.r, max(k.g, k.r * .64), k.b), a.z);
 
     float al = smoothstep(1 + w, 1 - w, r0) * col.a * saturate(.25 + a.x * 2) * b.z;

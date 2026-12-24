@@ -9,9 +9,21 @@
         Deactivated="OnDeactivated">
     <!-- Nyx geometry: 680x560 window, 540x46 pill. The ITACHI eye is the only mark; no other logo on the bar. -->
     <Grid>
-        <!-- Optical core: ITACHI Sharingan rendered by D3D11 HLSL on a fully transparent background -->
+        <!-- Optical core: ITACHI Sharingan rendered by D3D11 HLSL, with the red glow behind it -->
         <Grid Width="210" Height="210" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
               IsHitTestVisible="False">
+            <Ellipse Width="196" Height="196" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#CCFF1E1E" Offset="0"/>
+                        <GradientStop Color="#55FF2A2A" Offset="0.55"/>
+                        <GradientStop Color="#00FF2A2A" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.Effect>
+                    <BlurEffect Radius="34" RenderingBias="Performance"/>
+                </Ellipse.Effect>
+            </Ellipse>
             <Image x:Name="EyeImage" Width="180" Height="180" Stretch="Uniform"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    RenderOptions.BitmapScalingMode="HighQuality"/>

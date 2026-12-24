@@ -41,10 +41,14 @@ public partial class MainWindow : Window
     private bool _advanced;
     private bool _duck;
     private bool _passThrough;
+    private bool _speaking;
     private float _ignition;
     private float _melt;
     private float _lookX;
     private float _lookY;
+    private float _red;        // ITACHI a.z flood: 0 = blue at rest, 1 = red marks
+    private float _pupil = 0.36f;
+    private float _voice;      // ITACHI b voice presence (smoothed)
     private readonly DateTime _started = DateTime.UtcNow;
 
     // Nyx-style action verbs (bar/src/main.rs:45-47)
@@ -156,6 +160,26 @@ public partial class MainWindow : Window
                 var startup = App.Config.StartupSequence
                     ? Math.Min(1f, (float)(DateTime.UtcNow - _started).TotalSeconds / 0.8f)
                     : 1f;
+
+                // ITACHI eye states: blue at rest, red marks when working, voice reaction when
+                // the owner talks (listening) or KIRA speaks (TTS).
+                var working = _busy || _advanced;
+                var pupilTarget = _listening ? 0.44f : working ? 0.28f : _speaking ? 0.34f : 0.36f;
+                _pupil += (pupilTarget - _pupil) * 0.15f;
+                var redTarget = working ? 1f : 0f;
+                _red += (redTarget - _red) * 0.07f;
+                if (Math.Abs(redTarget - _red) < 0.003f) _red = redTarget;
+                var voiceTarget = _listening || _speaking ? 1f : 0f;
+                _voice += (voiceTarget - _voice) * 0.18f;
+                if (Math.Abs(voiceTarget - _voice) < 0.004f) _voice = voiceTarget;
+                var level = 0f;
+                if (_voice > 0.01f)
+                {
+                    // Live voice envelope while listening or speaking drives the iris glow and wave rings.
+                    var vt = (float)DateTime.UtcNow.TimeOfDay.TotalSeconds;
+                    var vs = 0.60f + 0.24f * MathF.Sin(vt * 9.7f) + 0.18f * MathF.Sin(vt * 17.3f + 1.1f) * MathF.Sin(vt * 4.1f);
+                    level = Math.Clamp(vs, 0.12f, 1f) * _voice;
+                }
                 // ITACHI gaze: the eye looks toward the mouse pointer (relative to the eye centre).
                 float tx = 0f, ty = 0f;
                 if (App.Config.EyeFollowMouse && GetCursorPos(out var cur))
@@ -178,15 +202,15 @@ public partial class MainWindow : Window
                 var original = string.Equals(App.Config.Eye, "original", StringComparison.OrdinalIgnoreCase);
                 var state = new EyeState(
                     Melt: _melt,
-                    Red: original ? 0.55f : 1f,   // ITACHI a.z: red flood of the iris (Sharingan is always red)
+                    Red: _red,                    // ITACHI a.z: 0 blue rest, 1 red marks (Sharingan) / gold (original)
                     Original: original,
                     Ignition: Math.Max(0.85f, _ignition) * startup,
-                    VoiceLevel: _listening ? 0.6f : 0f,
+                    VoiceLevel: level,            // ITACHI a.w: voice level from listening or speaking
                     ReducedMotion: App.Config.MotionReduced,
                     Angle: 0f,
                     Focus: _ignition,
                     Blur: 0f,
-                    Pupil: 0.135f,
+                    Pupil: Math.Clamp(_pupil + level * 0.05f, 0.1f, 0.6f),
                     LookX: _lookX * 0.36f,   // ITACHI Oculus.Gaze gain (look x * .36)
                     LookY: _lookY * 0.30f);  // ITACHI Oculus.Gaze gain (look y * .30)
                 _eye.Render(state);
@@ -301,9 +325,9 @@ public partial class MainWindow : Window
             TranscriptPanel.Visibility = Visibility.Visible;
             TranscriptText.Text = $"acting: {e.Description}";
             _ignition = 1f;
-            if (!_advanced) SoundService.Play("advanced");
+            if (!_advanced) SoundService.Play("advanced");   // ITACHI deepen score when the eye turns red
+            else SoundService.Play("activate");               // ITACHI start chime for further work
             _advanced = true;
-            SoundService.Play("activate");
             SetDuck(true);   // Nyx WM_APP_DUCK: let the agent click beneath the bar
         }));
 
@@ -320,8 +344,13 @@ public partial class MainWindow : Window
 
         App.Bus.Subscribe<ListenStateChanged>(e => Dispatcher.Invoke(() =>
         {
+            var was = _listening;
+            _listening = e.Listening;
             ReaderButton.Content = e.Listening ? "mic: listening" : "reader: " + (App.TextReader.IsRunning ? "on" : "off");
+            if (e.Listening != was) SoundService.Play(e.Listening ? "listen" : "heard");
         }));
+
+        App.Bus.Subscribe<SpeakingStateChanged>(e => Dispatcher.Invoke(() => _speaking = e.Speaking));
 
         App.Bus.Subscribe<ScreenTextChanged>(e => Dispatcher.Invoke(() =>
         {
@@ -469,10 +498,15 @@ public partial class MainWindow : Window
         if (_busy) _currentRun?.Cancel();
         CommandBox.Text = "";
         Keyboard.ClearFocus();
+        SoundService.Play("dismiss");
         Hide();
     }
 
-    private void HideBar(object sender, RoutedEventArgs e) => Hide();
+    private void HideBar(object sender, RoutedEventArgs e)
+    {
+        SoundService.Play("dismiss");
+        Hide();
+    }
 
     private void OnDeactivated(object sender, EventArgs e)
     {
@@ -503,8 +537,8 @@ public partial class MainWindow : Window
     {
         if (_listening)
         {
-            _listening = false;
             var text = await App.VoiceInput.StopAsync();
+            _listening = false;
             if (!string.IsNullOrWhiteSpace(text)) await SubmitTextAsync(text);
             else if (text is not null) App.Bus.Publish(new StatusChanged("Heard nothing.", false));
             return;
@@ -654,7 +688,12 @@ public partial class MainWindow : Window
         StatusText.Text = "Stopped.";
     }
 
-    private void ExitApp(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
+    private async void ExitApp(object sender, RoutedEventArgs e)
+    {
+        SoundService.Play("shutdown");
+        await Task.Delay(600);
+        Application.Current.Shutdown();
+    }
 
     // --- P/Invoke ---
 

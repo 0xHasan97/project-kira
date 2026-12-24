@@ -82,6 +82,7 @@ public sealed class VoiceService : IDisposable
 
         Task.Run(() =>
         {
+            _bus.Publish(new SpeakingStateChanged(true));
             try
             {
                 var pitch = Math.Clamp(_config.Voice.Pitch, -10, 10);
@@ -103,12 +104,17 @@ public sealed class VoiceService : IDisposable
                 _bus.Publish(new StatusChanged($"Voice error: {ex.Message}", false));
                 _bus.Publish(new AssistantReply(text, Spoken: false));
             }
+            finally
+            {
+                _bus.Publish(new SpeakingStateChanged(false));
+            }
         }, ct);
     }
 
     public void StopSpeaking()
     {
         try { _synth?.SpeakAsyncCancelAll(); } catch { }
+        _bus.Publish(new SpeakingStateChanged(false));
     }
 
     public void Dispose()

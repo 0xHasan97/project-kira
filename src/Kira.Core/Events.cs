@@ -40,5 +40,6 @@ public readonly record struct ActionStarted(string Description);
 public readonly record struct ActionCompleted(string Description, bool Success);
 public readonly record struct ContinuousModeChanged(string Mode, bool Enabled);
 public readonly record struct ListenStateChanged(bool Listening);
+public readonly record struct SpeakingStateChanged(bool Speaking);
 public readonly record struct PointerTarget(int X, int Y);
 public readonly record struct TranscriptReady(string Text);
