@@ -10,9 +10,10 @@
     <!-- Nyx geometry: 680x560 window, 540x46 pill. The ITACHI eye is the only mark; no other logo on the bar. -->
     <Grid>
         <!-- Optical core: ITACHI Sharingan rendered by D3D11 HLSL, with the red glow behind it -->
-        <Grid Width="210" Height="210" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
-              IsHitTestVisible="False">
-            <Ellipse Width="196" Height="196" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Grid x:Name="EyeDrag" Width="210" Height="210" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
+              Background="#01FFFFFF" Cursor="SizeAll" ToolTip="Drag to move KIRA"
+              MouseLeftButtonDown="OnDragBar">
+            <Ellipse Width="196" Height="196" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
                         <GradientStop Color="#CCFF1E1E" Offset="0"/>
@@ -24,7 +25,7 @@
                     <BlurEffect Radius="34" RenderingBias="Performance"/>
                 </Ellipse.Effect>
             </Ellipse>
-            <Image x:Name="EyeImage" Width="180" Height="180" Stretch="Uniform"
+            <Image x:Name="EyeImage" Width="204" Height="204" Stretch="Uniform" IsHitTestVisible="False"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
         </Grid>
@@ -32,7 +33,8 @@
         <!-- Nyx pill: 540 wide, 46 min height -->
         <Border x:Name="InputPanel" Width="540" MinHeight="46"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,214,0,0"
-                Style="{StaticResource GlassBar}" Padding="12,6">
+                Style="{StaticResource GlassBar}" Padding="12,6"
+                MouseLeftButtonDown="OnDragBarBackground">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>

@@ -277,7 +277,44 @@
                     <CheckBox x:Name="StartupSequenceCheck" Content="Eye ignition on startup"
                               Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,8"/>
                     <TextBlock Foreground="{StaticResource DimBrush}" FontSize="11" TextWrapping="Wrap"
-                               Text="Shortcuts: Ctrl+Alt+Space open or hide the bar · Ctrl+Alt+H hide or show · Ctrl+Alt+V talk · Ctrl+Alt+End emergency stop"/>
+                               Text="Shortcuts: Ctrl+Alt+Space open or hide the bar · Ctrl+Alt+H hide or show · Ctrl+Alt+V talk · Ctrl+Alt+D dictate · Ctrl+Alt+End emergency stop. Drag the eye or the bar to move KIRA; the position is remembered."/>
+                </StackPanel>
+            </Border>
+
+            <!-- Section: Voxa-style dictation -->
+            <TextBlock Text="V O X  D I C T A T I O N" Foreground="{StaticResource DimBrush}" FontSize="10"
+                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Style" Foreground="{StaticResource DimBrush}" FontSize="12" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="DictationModeCombo" Grid.Column="1" FontSize="12">
+                            <ComboBoxItem Content="Clean"/>
+                            <ComboBoxItem Content="Email"/>
+                            <ComboBoxItem Content="Chat"/>
+                            <ComboBoxItem Content="AI prompt"/>
+                            <ComboBoxItem Content="Notes"/>
+                            <ComboBoxItem Content="Raw"/>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Wake command" Foreground="{StaticResource DimBrush}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox x:Name="DictationWakeBox" Grid.Column="1" Style="{StaticResource CommandBox}" FontSize="11" Padding="8,5"/>
+                    </Grid>
+                    <CheckBox x:Name="DictationCleanCheck" Content="AI clean-up for long dictations (uses your AI model; short ones use basic clean-up)"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="DictationPasteCheck" Content="Type dictated text at the cursor in the focused app"
+                              Foreground="{StaticResource TextBrush}" FontSize="12" Margin="0,0,0,8"/>
+                    <TextBlock Foreground="{StaticResource DimBrush}" FontSize="11" TextWrapping="Wrap"
+                               Text="Press the dictation hotkey, speak, press it again. Say the wake word plus an instruction (for example: Kira, make this formal) to rewrite the selected text or write something new. Say new line, comma, period, press enter, select all or scratch that. Speech uses your local whisper command, or Gemini speech when it is not installed."/>
                 </StackPanel>
             </Border>
 

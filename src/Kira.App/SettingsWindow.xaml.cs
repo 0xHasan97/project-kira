@@ -69,6 +69,17 @@ public partial class SettingsWindow : Window
             { EyeCombo.SelectedItem = cbi; break; }
         }
         if (EyeCombo.SelectedIndex < 0) EyeCombo.SelectedIndex = 0;
+        var dictModeLabel = DictModeLabel(_config.DictationMode);
+        DictationModeCombo.SelectedIndex = 0;
+        foreach (var item in DictationModeCombo.Items)
+        {
+            if (item is System.Windows.Controls.ComboBoxItem cbi &&
+                string.Equals(cbi.Content?.ToString(), dictModeLabel, StringComparison.OrdinalIgnoreCase))
+            { DictationModeCombo.SelectedItem = cbi; break; }
+        }
+        DictationCleanCheck.IsChecked = _config.DictationAiClean;
+        DictationPasteCheck.IsChecked = _config.DictationTypeAtCursor;
+        DictationWakeBox.Text = _config.DictationWake;
         foreach (var item in ModeCombo.Items)
         {
             if (item is System.Windows.Controls.ComboBoxItem cbi &&
@@ -103,6 +114,11 @@ public partial class SettingsWindow : Window
         ActiveIntervalSlider.ValueChanged += (_, _) => UpdateLabels();
         MaxWidthSlider.ValueChanged += (_, _) => UpdateLabels();
     }
+
+    private static string DictModeLabel(string? mode) => (mode ?? "clean").ToLowerInvariant() switch
+    {
+        "email" => "Email", "chat" => "Chat", "prompt" => "AI prompt", "notes" => "Notes", "raw" => "Raw", _ => "Clean"
+    };
 
     private void UpdateLabels()
     {
@@ -142,6 +158,14 @@ public partial class SettingsWindow : Window
         _config.EyeFollowMouse = EyeFollowCheck.IsChecked == true;
         _config.StartupSequence = StartupSequenceCheck.IsChecked == true;
         _config.Eye = (EyeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "sharingan";
+        var dictLabel = (DictationModeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Clean";
+        _config.DictationMode = dictLabel.ToLowerInvariant() switch
+        {
+            "email" => "email", "chat" => "chat", "ai prompt" => "prompt", "notes" => "notes", "raw" => "raw", _ => "clean"
+        };
+        if (!string.IsNullOrWhiteSpace(DictationWakeBox.Text)) _config.DictationWake = DictationWakeBox.Text.Trim();
+        _config.DictationAiClean = DictationCleanCheck.IsChecked == true;
+        _config.DictationTypeAtCursor = DictationPasteCheck.IsChecked == true;
         _config.InteractionMode = (ModeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Drive";
         _config.SoundEnabled = SoundCheck.IsChecked == true;
         _config.OfflineOnly = OfflineOnlyCheck.IsChecked == true;

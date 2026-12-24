@@ -35,6 +35,7 @@ public sealed class VoiceInput : IDisposable
                 ? "Listening… say the wake phrase, pause to finish"
                 : "Listening… release the talk key to transcribe", true));
             _bus.Publish(new ListenStateChanged(true));
+            StartLevelMonitor(rec);
             if (_config.HandsFree) StartHandsFreeMonitor(rec);
             return true;
         }
@@ -44,6 +45,20 @@ public sealed class VoiceInput : IDisposable
             _bus.Publish(new ListenStateChanged(false));
             return false;
         }
+    }
+
+    /// <summary>Publishes the live microphone level so the eye reacts to real speech while the owner talks.</summary>
+    private void StartLevelMonitor(MicRecorder rec)
+    {
+        _ = Task.Run(async () =>
+        {
+            while (ReferenceEquals(_recorder, rec))
+            {
+                await Task.Delay(55, CancellationToken.None).ConfigureAwait(false);
+                if (!ReferenceEquals(_recorder, rec)) return;
+                _bus.Publish(new VoiceLevelChanged(rec.CurrentRms()));
+            }
+        });
     }
 
     /// <summary>Hands-free: waits for speech, then stops after 1.2 s of silence and publishes the transcript.</summary>
@@ -89,6 +104,7 @@ public sealed class VoiceInput : IDisposable
         try { wav = rec.Stop(); }
         finally { rec.Dispose(); }
         _bus.Publish(new ListenStateChanged(false));
+        _bus.Publish(new VoiceLevelChanged(0));
 
         if (wav is null)
         {
@@ -98,7 +114,23 @@ public sealed class VoiceInput : IDisposable
         _bus.Publish(new StatusChanged("Transcribing…", true));
         try
         {
-            var raw = await LocalStt.TranscribeAsync(_config.LocalSttCommand, wav, ct).ConfigureAwait(false);
+            string raw;
+            try
+            {
+                raw = await LocalStt.TranscribeAsync(_config.LocalSttCommand, wav, ct).ConfigureAwait(false);
+            }
+            catch (Exception localEx) when (!_config.OfflineOnly && !string.IsNullOrWhiteSpace(_config.ApiKey))
+            {
+                // Local whisper-cli is not installed: fall back to Gemini speech (Voxa-style dictation).
+                _bus.Publish(new StatusChanged("Local speech tool missing — using AI transcription…", true));
+                try { raw = await GeminiStt.TranscribeAsync(wav, _config, ct).ConfigureAwait(false); }
+                catch { raw = ""; }
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    _bus.Publish(new StatusChanged(localEx.Message, false));
+                    return null;
+                }
+            }
             try { File.Delete(wav); } catch { }
             var text = raw.Trim();
             if (requireWake)

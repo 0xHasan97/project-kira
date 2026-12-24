@@ -12,8 +12,10 @@ public sealed class KiraConfig
     [JsonIgnore]
     public string ApiKey { get; set; } = "";
     public string BaseUrl { get; set; } = "https://api.openai.com/v1";
-    public string ChatModel { get; set; } = "gpt-4o-mini";
-    public string VisionModel { get; set; } = "gpt-4o-mini";
+    public string ChatModel { get; set; } = "gemini-3.5-flash-lite";
+    public string VisionModel { get; set; } = "gemini-3.5-flash-lite";
+    /// <summary>Gemini speech model used when the local whisper command is missing (Voxa-style dictation).</summary>
+    public string SttModel { get; set; } = "gemini-3.5-transcribe";
 
     /// <summary>When true, every non-loopback model request is refused (L36 offline_only).</summary>
     public bool OfflineOnly { get; set; }
@@ -38,6 +40,27 @@ public sealed class KiraConfig
     public string AutonomyMode { get; set; } = "Autonomous";
     public string Eye { get; set; } = "sharingan";   // sharingan | original
     public bool EyeFollowMouse { get; set; } = true;  // ITACHI gaze: eye looks toward the pointer
+    /// <summary>Saved bar position in DIPs; null = centred at the top on start.</summary>
+    public double? WindowX { get; set; }
+    public double? WindowY { get; set; }
+
+    // Voxa-style dictation: hold or press the dictation hotkey, speak, and clean text lands at the cursor.
+    public string DictationHotkey { get; set; } = "Ctrl+Alt+D";
+    public string DictationMode { get; set; } = "clean";   // clean | email | chat | prompt | notes | raw
+    public bool DictationAiClean { get; set; } = true;
+    public string DictationWake { get; set; } = "Kira";  // "Kira, make this formal" -> command mode
+    public bool DictationTypeAtCursor { get; set; } = true;
+    public List<DictationRule> Dictionary { get; set; } =
+    [
+        new("claude code", "Claude Code"),
+        new("n eight n", "n8n"),
+        new("go high level", "GoHighLevel"),
+        new("kira", "KIRA"),
+    ];
+    public List<DictationRule> Snippets { get; set; } =
+    [
+        new("my booking link", "You can grab a time that works for you here: https://cal.com/your-link"),
+    ];
     public bool MotionReduced { get; set; }
     public bool StartupSequence { get; set; } = true;
 
@@ -74,6 +97,14 @@ public sealed class KiraConfig
             if (File.Exists(ConfigPath))
             {
                 var loaded = JsonSerializer.Deserialize<KiraConfig>(File.ReadAllText(ConfigPath)) ?? new KiraConfig();
+                // Gemini 2.0 models are retired; move old configs to the current model.
+                if (string.Equals(loaded.Provider, "gemini", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrWhiteSpace(loaded.ChatModel) || loaded.ChatModel.StartsWith("gemini-2.0", StringComparison.OrdinalIgnoreCase))
+                        loaded.ChatModel = "gemini-3.5-flash-lite";
+                    if (string.IsNullOrWhiteSpace(loaded.VisionModel) || loaded.VisionModel.StartsWith("gemini-2.0", StringComparison.OrdinalIgnoreCase))
+                        loaded.VisionModel = "gemini-3.5-flash-lite";
+                }
                 loaded.ApiKey = Secrets.Get(Secrets.ApiKeyName);
                 loaded.GoogleClientSecret = Secrets.Get(Secrets.GoogleClientSecretName);
                 return loaded;
@@ -92,6 +123,15 @@ public sealed class KiraConfig
         Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
         File.WriteAllText(ConfigPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
     }
+}
+
+/// <summary>One spoken-to-written replacement (dictionary) or phrase expansion (snippet).</summary>
+public sealed class DictationRule
+{
+    public string From { get; set; } = "";
+    public string To { get; set; } = "";
+    public DictationRule() { }
+    public DictationRule(string from, string to) { From = from; To = to; }
 }
 
 public sealed class VoiceProfile

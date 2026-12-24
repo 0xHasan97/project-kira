@@ -39,8 +39,8 @@ public sealed class KiraAgent
          {"type":"function","function":{"name":"create_dir","parameters":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}},
          {"type":"function","function":{"name":"delete_file","parameters":{"type":"object","properties":{"file_name":{"type":"string"}},"required":["file_name"]}}},
          {"type":"function","function":{"name":"read_file","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}},
-         {"type":"function","function":{"name":"list_files","parameters":{"type":"object","properties":{"dir":{"type":"string"}}}},
-         {"type":"function","function":{"name":"list_elements","parameters":{"type":"object","properties":{"max":{"type":"integer"}}}},
+         {"type":"function","function":{"name":"list_files","parameters":{"type":"object","properties":{"dir":{"type":"string"}}}}},
+         {"type":"function","function":{"name":"list_elements","parameters":{"type":"object","properties":{"max":{"type":"integer"}}}}},
          {"type":"function","function":{"name":"read_screen_text","parameters":{"type":"object","properties":{}}}}]
         """;
 

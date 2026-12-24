@@ -99,9 +99,9 @@ public sealed class VoiceService : IDisposable
                 }
                 _bus.Publish(new AssistantReply(text, Spoken: true));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _bus.Publish(new StatusChanged($"Voice error: {ex.Message}", false));
+                // Speech output can fail on machines without an audio device; keep the reply visible.
                 _bus.Publish(new AssistantReply(text, Spoken: false));
             }
             finally

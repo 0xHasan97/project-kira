@@ -13,7 +13,7 @@ cbuffer EyeParams : register(b0)
     float4 p0; // x=melt(0..1), y=red flood(0..1), z=original eye, w=time
     float4 p1; // x=ignition, y=voice level, z=reduced motion, w=pattern angle
     float4 p2; // x=pupil, y=focus flash, z=presence, w=blur (radians)
-    float4 p3; // x=look x (yaw), y=look y (pitch), z/w unused (ITACHI gaze)
+    float4 p3; // x=look x (yaw), y=look y (pitch), z=work level (rings), w unused
 };
 
 struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
@@ -122,9 +122,49 @@ float4 ps(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     float4 col = float4(p1.w + p0.w * .06, p3.x, p3.y, 1);   // pattern angle, look x, look y, alpha
     float4 mood = float4(p0.x, 0, p0.z, 0);            // advanced, sweep, original eye, eye distance
 
-    float2 p = (uv * 2 - 1) * 1.05;
+    float2 p = (uv * 2 - 1) * 1.34;
     float r0 = length(p), w = max(fwidth(r0), .003);
-    if (r0 > 1 + w) discard;
+    if (r0 > 1.34) discard;
+    if (r0 > 1.0)
+    {
+        // ITACHI outer rings (Oculus.Draw): hairline, scale ticks, work arcs, orbit lights, flash ring, voice waves.
+        float ang = atan2(p.x, -p.y);
+        float t = p0.w;
+        float work = saturate(p3.z);
+        float lit2 = .30 + .70 * a.x;
+        float wa = max(fwidth(r0), .004);
+        float3 tone = lerp(CYAN, float3(1.15, .18, .16), a.z);
+        float3 pale = lerp(float3(.55, .8, 1.0), float3(1.0, .60, .55), a.z);
+        float ringH = smoothstep(wa, -wa, abs(r0 - 1.085)) * .42;
+        float tick = step(frac(ang / TAU * 120 + t * .04), .55);
+        float ringS = smoothstep(wa, -wa, abs(r0 - 1.155)) * tick * .34;
+        float runA = frac(ang / TAU - t * (.10 + .30 * work));
+        float arcA = smoothstep(0, .025, runA) * smoothstep(.30, .275, runA) * work;
+        float arcB0 = frac(ang / TAU + t * (.08 + .22 * work));
+        float arcB = smoothstep(0, .02, arcB0) * smoothstep(.12, .10, arcB0) * work;
+        float ringW = smoothstep(wa, -wa, abs(r0 - 1.155)) * arcA * .85;
+        float ringW2 = smoothstep(wa, -wa, abs(r0 - 1.225)) * arcB * .65;
+        float dots = 0;
+        [loop] for (int oi = 0; oi < 2; oi++)
+        {
+            float da = frac(t * (.07 + .24 * work) + oi * .5) * TAU;
+            float2 dp = float2(sin(da), -cos(da)) * 1.235;
+            dots += exp(-dot(dp, dp) / .0018);
+        }
+        float flashRing = exp(-pow((r0 - (1.0 + .26 * (1 - saturate(b.y)))) / .035, 2)) * b.y;
+        float wave = 0;
+        if (a.w > .002)
+        {
+            float wph = frac(t * .55);
+            float wr = 1.01 + .28 * wph;
+            wave = exp(-pow((r0 - wr) / .028, 2)) * (1 - wph) * a.w;
+        }
+        float3 kR = tone * (ringH + ringS + ringW + flashRing) + pale * ringW2 + lerp(pale, tone, .5) * dots * .95
+                  + lerp(CYAN, float3(1.2, .32, .28), a.z) * wave * 1.25;
+        float aR = saturate(ringH + ringS + ringW + ringW2 + dots + flashRing + wave * 1.4) * (.35 + .65 * lit2);
+        aR *= smoothstep(1.33, 1.28, r0);
+        return float4(saturate(kR), aR);
+    }
     float3 N = float3(p, sqrt(saturate(1 - r0 * r0))), ray = normalize(float3(p * .16, -1));
     float sy = sin(col.g), cy = cos(col.g), sx = sin(col.b), cx = cos(col.b);
     float3 F = float3(sy * cx, sx, cy * cx), X = float3(cy, 0, -sy), Y = normalize(float3(0, 1, 0) - F * F.y);
@@ -242,15 +282,8 @@ float4 ps(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     k += glow * strip * .42 * lit;
     k += lerp(glow, 1, .25) * fr * .75 * lit;
 
-    // ITACHI voice wave: rings leave the eye while the owner talks or KIRA speaks (a.w = live voice level)
-    if (a.w > .002)
-    {
-        float ph = frac(p0.w * .8);
-        float ringR = .78 + .21 * ph;
-        float wave = exp(-pow((r0 - ringR) / .035, 2)) * (1 - ph);
-        k += lerp(CYAN, float3(1.2, .32, .28), a.z) * wave * (1.15 * a.w);
-        k *= 1 + .12 * a.w * (.5 + .5 * sin(p0.w * 22));
-    }
+    // ITACHI voice: the iris brightens with the live voice level; wave rings travel outside the ball.
+    if (a.w > .002) k *= 1 + .14 * a.w * (.5 + .5 * sin(p0.w * 22));
 
     if (mood.z > .5) k = lerp(k, float3(k.r, max(k.g, k.r * .64), k.b), a.z);
 

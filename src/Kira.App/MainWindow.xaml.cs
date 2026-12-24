@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private const int HotkeyId = 0xF051;
     private const int HotkeyVoiceId = 0xF052;
     private const int HotkeyToggleId = 0xF053;
+    private const int HotkeyDictationId = 0xF054;
     private const int WmAppDuck = 0x8000 + 7;  // Nyx WM_APP_DUCK equivalent
     private CancellationTokenSource? _currentRun;
     private EyeRenderer? _eye;
@@ -49,6 +50,11 @@ public partial class MainWindow : Window
     private float _red;        // ITACHI a.z flood: 0 = blue at rest, 1 = red marks
     private float _pupil = 0.36f;
     private float _voice;      // ITACHI b voice presence (smoothed)
+    private float _work;       // ITACHI work level for the outer arcs
+    private bool _dictating;
+    private double _micLevel;  // live microphone RMS while listening
+    private float _level;      // smoothed voice level sent to the eye
+    private int _lastDictatedLength;
     private readonly DateTime _started = DateTime.UtcNow;
 
     // Nyx-style action verbs (bar/src/main.rs:45-47)
@@ -123,7 +129,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             _hwnd = new WindowInteropHelper(this).Handle;
-            NativeHotkeys.TryEnableGlassBlur(_hwnd);
+            // No DWM blur-behind: it painted a dark box behind the whole window. Only the pill and eye draw.
             PositionAtTop();
             RegisterHotkeys();
             WireEvents();
@@ -172,14 +178,24 @@ public partial class MainWindow : Window
                 var voiceTarget = _listening || _speaking ? 1f : 0f;
                 _voice += (voiceTarget - _voice) * 0.18f;
                 if (Math.Abs(voiceTarget - _voice) < 0.004f) _voice = voiceTarget;
-                var level = 0f;
-                if (_voice > 0.01f)
+                var workTarget = working ? 1f : 0f;
+                _work += (workTarget - _work) * 0.10f;
+                if (Math.Abs(workTarget - _work) < 0.003f) _work = workTarget;
+                // Voice level: real microphone RMS while the owner talks; a soft envelope while KIRA speaks.
+                float levelTarget = 0f;
+                if (_listening && !_speaking)
                 {
-                    // Live voice envelope while listening or speaking drives the iris glow and wave rings.
+                    levelTarget = (float)Math.Clamp(_micLevel * 12.0, 0.0, 1.0) * _voice;
+                }
+                else if (_speaking)
+                {
                     var vt = (float)DateTime.UtcNow.TimeOfDay.TotalSeconds;
                     var vs = 0.60f + 0.24f * MathF.Sin(vt * 9.7f) + 0.18f * MathF.Sin(vt * 17.3f + 1.1f) * MathF.Sin(vt * 4.1f);
-                    level = Math.Clamp(vs, 0.12f, 1f) * _voice;
+                    levelTarget = Math.Clamp(vs, 0.12f, 1f) * _voice;
                 }
+                _level += (levelTarget - _level) * 0.35f;
+                if (Math.Abs(levelTarget - _level) < 0.004f) _level = levelTarget;
+                var level = _level;
                 // ITACHI gaze: the eye looks toward the mouse pointer (relative to the eye centre).
                 float tx = 0f, ty = 0f;
                 if (App.Config.EyeFollowMouse && GetCursorPos(out var cur))
@@ -212,7 +228,8 @@ public partial class MainWindow : Window
                     Blur: 0f,
                     Pupil: Math.Clamp(_pupil + level * 0.05f, 0.1f, 0.6f),
                     LookX: _lookX * 0.36f,   // ITACHI Oculus.Gaze gain (look x * .36)
-                    LookY: _lookY * 0.30f);  // ITACHI Oculus.Gaze gain (look y * .30)
+                    LookY: _lookY * 0.30f,   // ITACHI Oculus.Gaze gain (look y * .30)
+                    Work: _work);            // ITACHI outer work arcs and orbiting lights
                 _eye.Render(state);
             };
             _eyeTimer.Start();
@@ -255,7 +272,7 @@ public partial class MainWindow : Window
                 var dpi = VisualTreeHelper.GetDpi(this);
                 var origin = PointToScreen(new Point(0, 0));
                 var pt = new Point((cur.X - origin.X) / dpi.DpiScaleX, (cur.Y - origin.Y) / dpi.DpiScaleY);
-                over = InBounds(InputPanel, pt) || InBounds(TranscriptPanel, pt) || InBounds(BadgesPanel, pt);
+                over = InBounds(EyeDrag, pt) || InBounds(InputPanel, pt) || InBounds(TranscriptPanel, pt) || InBounds(BadgesPanel, pt);
             }
             catch { over = true; }
         }
@@ -276,24 +293,63 @@ public partial class MainWindow : Window
 
     private void PositionAtTop()
     {
-        // Per-monitor DPI v2 aware placement on the monitor hosting the bar.
+        // Per-monitor DPI v2 aware placement. A dragged position is kept when it is still on screen.
         var dpi = VisualTreeHelper.GetDpi(this);
         var monitor = MonitorFromWindow(_hwnd, MONITOR_DEFAULTTONEAREST);
         var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+        double workLeft = 0, workTop = 0, workW = 1920, workH = 1080;
         if (GetMonitorInfo(monitor, ref info))
         {
-            var left = info.rcWork.left / dpi.DpiScaleX;
-            var top = info.rcWork.top / dpi.DpiScaleY;
-            var width = (info.rcWork.right - info.rcWork.left) / dpi.DpiScaleX;
-            Left = left + (width - Width) / 2;
-            Top = top + 12;
+            workLeft = info.rcWork.left / dpi.DpiScaleX;
+            workTop = info.rcWork.top / dpi.DpiScaleY;
+            workW = (info.rcWork.right - info.rcWork.left) / dpi.DpiScaleX;
+            workH = (info.rcWork.bottom - info.rcWork.top) / dpi.DpiScaleY;
         }
         else
         {
             var area = SystemParameters.WorkArea;
-            Left = area.Left + (area.Width - Width) / 2;
-            Top = area.Top + 12;
+            workLeft = area.Left; workTop = area.Top; workW = area.Width; workH = area.Height;
         }
+        if (App.Config.WindowX is { } sx && App.Config.WindowY is { } sy &&
+            sx + Width * 0.5 >= workLeft && sx + Width * 0.5 <= workLeft + workW &&
+            sy >= workTop - 10 && sy <= workTop + workH - 80)
+        {
+            Left = sx;
+            Top = sy;
+            return;
+        }
+        Left = workLeft + (workW - Width) / 2;
+        Top = workTop + 8;
+    }
+
+    // Nyx/ITACHI: drag the eye or the glass bar to move KIRA anywhere on the screen.
+    private void OnDragBar(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        try { DragMove(); } catch { }
+        SaveWindowPosition();
+    }
+
+    private void OnDragBarBackground(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        if (e.OriginalSource is DependencyObject d)
+        {
+            for (var o = d; o != null && !ReferenceEquals(o, InputPanel); o = VisualTreeHelper.GetParent(o))
+            {
+                if (o is System.Windows.Controls.Primitives.TextBoxBase or System.Windows.Controls.Button or System.Windows.Controls.Primitives.ToggleButton) return;
+            }
+        }
+        try { DragMove(); } catch { }
+        SaveWindowPosition();
+    }
+
+    private void SaveWindowPosition()
+    {
+        if (!IsVisible || double.IsNaN(Left) || double.IsNaN(Top)) return;
+        App.Config.WindowX = Left;
+        App.Config.WindowY = Top;
+        try { App.Config.Save(); } catch { }
     }
 
     private void WireEvents()
@@ -351,6 +407,7 @@ public partial class MainWindow : Window
         }));
 
         App.Bus.Subscribe<SpeakingStateChanged>(e => Dispatcher.Invoke(() => _speaking = e.Speaking));
+        App.Bus.Subscribe<VoiceLevelChanged>(e => _micLevel = e.Rms);
 
         App.Bus.Subscribe<ScreenTextChanged>(e => Dispatcher.Invoke(() =>
         {
@@ -426,6 +483,8 @@ public partial class MainWindow : Window
         RegisterHotKey(hwnd, HotkeyToggleId, ModAlt | ModControl, KeyInterop.VirtualKeyFromKey(Key.H));
         if (TryParseHotkey(App.Config.HotkeyVoice, out var voiceMods, out var voiceVk))
             RegisterHotKey(hwnd, HotkeyVoiceId, voiceMods, voiceVk);
+        if (TryParseHotkey(App.Config.DictationHotkey, out var dictMods, out var dictVk))
+            RegisterHotKey(hwnd, HotkeyDictationId, dictMods, dictVk);
     }
 
     /// <summary>Parses combinations such as "Ctrl+Alt+V" from config into Win32 modifiers and VK.</summary>
@@ -477,6 +536,7 @@ public partial class MainWindow : Window
             var id = wParam.ToInt32();
             if (id == HotkeyId || id == HotkeyToggleId) { ToggleBar(); handled = true; }
             else if (id == HotkeyVoiceId) { ToggleListening(); handled = true; }
+            else if (id == HotkeyDictationId) { ToggleDictation(); handled = true; }
         }
         return IntPtr.Zero;
     }
@@ -487,7 +547,6 @@ public partial class MainWindow : Window
         if (!IsVisible)
         {
             Show();
-            PositionAtTop();
             _passThrough = false;
             ApplyClickThrough();
             Activate();
@@ -544,6 +603,145 @@ public partial class MainWindow : Window
             return;
         }
         _listening = App.VoiceInput.Start();
+    }
+
+    // ---- Voxa-style dictation: press Ctrl+Alt+D, speak, text lands at the cursor in the app you are using ----
+    private async void ToggleDictation()
+    {
+        if (!_dictating)
+        {
+            if (App.VoiceInput.IsRecording) return;
+            _dictating = App.VoiceInput.Start();
+            if (_dictating)
+                App.Bus.Publish(new StatusChanged($"Dictating — press {App.Config.DictationHotkey} again to stop", true));
+            return;
+        }
+        _dictating = false;
+        var raw = await App.VoiceInput.StopAsync();
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        await ProcessDictationAsync(raw.Trim());
+    }
+
+    private async Task ProcessDictationAsync(string raw)
+    {
+        try
+        {
+            // Command mode: "Kira, make this formal" rewrites the selected text or writes new text.
+            var (isCommand, instruction) = Dictation.MatchWake(raw, App.Config.DictationWake);
+            if (isCommand)
+            {
+                App.Bus.Publish(new StatusChanged("Working…", true));
+                var selection = App.Config.DictationTypeAtCursor ? await GrabSelectionAsync() : "";
+                var reply = await App.Agent.GetLlm().ChatAsync(
+                    "You are a writing assistant inside a dictation app. Return only the requested text.",
+                    [("user", Dictation.CommandPrompt(instruction, selection), null)]);
+                var cmdText = Dictation.CleanReply(reply);
+                if (cmdText.Length == 0) { App.Bus.Publish(new StatusChanged("No text came back.", false)); return; }
+                await DeliverDictationAsync(cmdText);
+                return;
+            }
+
+            if (Dictation.IsDeleteThat(raw))
+            {
+                await DeleteLastDictationAsync();
+                return;
+            }
+
+            if (Dictation.TryCommand(raw, out var kind, out var vk))
+            {
+                if (kind == "ctrl") InputSimulator.PressCombo(0x11, vk); else InputSimulator.PressKey(vk);
+                App.Bus.Publish(new StatusChanged("Done.", false));
+                return;
+            }
+
+            // Voxa pipeline: snippets and dictionary first, then style/AI clean-up, then dictionary once more.
+            var s = Dictation.SpokenPunctuation(
+                Dictation.ApplySnippets(Dictation.ApplyDictionary(raw, App.Config.Dictionary), App.Config.Snippets));
+            var mode = (App.Config.DictationMode ?? "clean").ToLowerInvariant();
+            string outText;
+            if (mode == "raw" || !App.Config.DictationAiClean || Dictation.Words(s) < 7)
+            {
+                outText = mode == "raw" ? s.Trim() : Dictation.BasicClean(s);
+            }
+            else
+            {
+                App.Bus.Publish(new StatusChanged("Polishing…", true));
+                outText = "";
+                try
+                {
+                    var terms = string.Join(", ", App.Config.Dictionary.Select(d => d.To));
+                    var prompt = $"{Dictation.StylePrompt(mode)}\nSpell these terms exactly: {(terms.Length > 0 ? terms : "(none)")}.\nKeep any URLs or snippet text exactly as written. Return ONLY the final text with no preamble, quotes or explanation.\nDictated text:\n\"\"\"{s}\"\"\"";
+                    var reply = await App.Agent.GetLlm().ChatAsync(
+                        "You are a careful dictation editor. Return only the final text.",
+                        [("user", prompt, null)]);
+                    outText = Dictation.CleanReply(reply);
+                }
+                catch { outText = ""; }
+                if (outText.Length == 0)
+                {
+                    App.Bus.Publish(new StatusChanged("AI clean-up failed — using basic clean-up.", true));
+                    outText = Dictation.BasicClean(s);
+                }
+                else
+                {
+                    outText = Dictation.ApplyDictionary(outText, App.Config.Dictionary);
+                }
+            }
+            if (outText.Length == 0) return;
+            await DeliverDictationAsync(outText);
+        }
+        catch (Exception ex)
+        {
+            App.Bus.Publish(new StatusChanged($"Dictation: {ex.Message}", false));
+        }
+    }
+
+    /// <summary>Pastes the text into the focused app (Voxa auto-paste) and shows it in the bar.</summary>
+    private async Task DeliverDictationAsync(string text)
+    {
+        _lastDictatedLength = text.Length;
+        TranscriptPanel.Visibility = Visibility.Visible;
+        TranscriptText.Text = $"dictated: {text}";
+        if (App.Config.DictationTypeAtCursor)
+        {
+            await Task.Delay(120); // let the hotkey keys go up before paste
+            try
+            {
+                System.Windows.Clipboard.SetText(text);
+                await Task.Delay(40);
+                InputSimulator.PressCombo(0x11, 0x56); // Ctrl+V
+            }
+            catch { InputSimulator.Type(text); }
+        }
+        App.Bus.Publish(new StatusChanged($"Dictated {Dictation.Words(text)} words", false));
+        SoundService.Play("done");
+    }
+
+    private async Task DeleteLastDictationAsync()
+    {
+        var n = Math.Min(_lastDictatedLength, 200);
+        _lastDictatedLength = 0;
+        for (var i = 0; i < n; i++)
+        {
+            InputSimulator.PressKey(0x08); // Backspace
+            await Task.Delay(5);
+        }
+        App.Bus.Publish(new StatusChanged("Removed last dictation.", false));
+        SoundService.Play("dismiss");
+    }
+
+    /// <summary>Voxa command mode: Ctrl+C the selection and return the copied text (empty when nothing was selected).</summary>
+    private static async Task<string> GrabSelectionAsync()
+    {
+        try
+        {
+            var before = System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : "";
+            InputSimulator.PressCombo(0x11, 0x43); // Ctrl+C
+            await Task.Delay(220);
+            var sel = System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : "";
+            return sel == before ? "" : sel;
+        }
+        catch { return ""; }
     }
 
     private async Task SubmitTextAsync(string text)
